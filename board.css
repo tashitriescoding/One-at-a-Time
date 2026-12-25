@@ -34,14 +34,18 @@ label:focus-within{outline:2px solid var(--ink);outline-offset:3px}
 .sticky summary{cursor:pointer}
 .opt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .sw{width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid #0004;cursor:pointer}
-.sticky select,.menu label,.menu button{font:inherit;font-size:12px;cursor:pointer;background:#fff9;border:0;border-radius:999px;padding:3px 10px}
+.sticky select{font:inherit;font-size:12px;cursor:pointer;background:#fff9;border:0;border-radius:999px;padding:3px 10px}
 
-/* plus button and its choices */
-.add{align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.plus{width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#fff9;font:inherit;font-size:18px;line-height:1;cursor:pointer}
-.menu{display:none;flex-wrap:wrap;gap:6px;align-items:center}
-.add:hover .menu,.add:focus-within .menu,.add.open .menu{display:flex}
-.menu input[type=text]{flex:1 1 100%;width:100%;font-size:12px;padding:4px 10px}
+/* plus button: choices pop up above it */
+.add{position:relative;align-self:flex-start}
+.plus{appearance:none;display:block;width:26px;height:26px;margin-left:-6px;padding:0 0 3px;border:0;border-radius:50%;background:transparent;color:var(--ink);font:inherit;font-size:22px;font-weight:500;line-height:1;cursor:pointer;transition:background .2s,transform .2s}
+.add:hover .plus,.add:focus-within .plus,.add.open .plus{background:#fff8;transform:rotate(90deg)}
+.menu{position:absolute;left:-6px;bottom:calc(100% + 6px);z-index:6;display:flex;flex-wrap:wrap;width:max-content;background:#fff;border-radius:16px;padding:3px;box-shadow:0 6px 18px #0000001f;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .15s,transform .15s,visibility .15s}
+.menu::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px}
+.add:hover .menu,.add:focus-within .menu,.add.open .menu{opacity:1;visibility:visible;transform:none}
+.menu label,.menu button{appearance:none;border:0;border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:12px;font-weight:700;line-height:1.6;padding:3px 14px;cursor:pointer}
+.menu label:hover,.menu button:hover{background:var(--cream)}
+.menu input[type=text]{flex:1 1 100%;width:180px;font-size:12px;padding:5px 12px;margin-top:3px;border:0;border-top:1px solid var(--line);border-radius:0}
 
 /* peel by the corner (top note only) */
 .sticky.top{--p:34px;clip-path:polygon(-50px -50px,calc(100% + 50px) -50px,calc(100% + 50px) calc(100% - var(--p) - 50px),calc(100% - var(--p) - 50px) calc(100% + 50px),-50px calc(100% + 50px))}
