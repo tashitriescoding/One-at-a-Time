@@ -15,8 +15,14 @@
       tx.oncomplete=function(){ok(req.result);}; tx.onerror=tx.onabort=function(){say("Couldn't save that file. It may be too large.");no(tx.error);};
     });
   }
-  function put(f){return store("readwrite",function(s){return s.put(f);});}
-  function drop(id){return store("readwrite",function(s){return s.delete(id);});}
+  function put(f){return store("readwrite",function(s){return s.put(f);}).then(function(){FILES.mark(f.id,"put");share();});}
+  function drop(id){return store("readwrite",function(s){return s.delete(id);}).then(function(){FILES.mark(id,"del");share();});}
+  var timer;
+  function share(){
+    clearTimeout(timer);
+    timer=setTimeout(function(){FILES.sync().then(function(changed){if(changed)render();}).catch(function(e){console.warn(e);});},800);
+  }
+  addEventListener("online",share); addEventListener("focus",share);
   function toPng(file,cut){
     if(file.type==="image/gif") return Promise.resolve(file);
     return createImageBitmap(file).then(function(img){
@@ -201,9 +207,18 @@
   }
 
   var bg=document.getElementById("bg"), hole=document.getElementById("hole"), size=document.getElementById("size");
-  function theme(){var r=document.documentElement.style;r.setProperty("--bg",bg.value);r.setProperty("--hole",hole.value);}
-  bg.value=look.bg||bg.value; hole.value=look.hole||hole.value; size.value=look.size||220; theme();
-  bg.oninput=hole.oninput=function(){look.bg=bg.value;look.hole=hole.value;theme();save();};
+  // the board keeps separate colors for light and dark
+  function dark(){return document.documentElement.dataset.theme==="dark";}
+  function theme(){
+    bg.value=look[dark()?"darkBg":"bg"]||(dark()?"#2a2634":"#f7f3ef");
+    hole.value=look[dark()?"darkHole":"hole"]||(dark()?"#4a4459":"#d9d2ca");
+    var r=document.documentElement.style;r.setProperty("--bg",bg.value);r.setProperty("--hole",hole.value);
+  }
+  size.value=look.size||220; theme();
+  addEventListener("themechange",theme);
+  bg.oninput=hole.oninput=function(){
+    look[dark()?"darkBg":"bg"]=bg.value;look[dark()?"darkHole":"hole"]=hole.value;save();theme();
+  };
   size.onchange=function(){look.size=+size.value;save();render();};
   document.getElementById("tidy").onclick=function(){look.tidy=true;look.notes=Object.fromEntries(Object.entries(look.notes).map(function(e){return[e[0],{c:e[1].c,f:e[1].f}];}));save();render();};
   var add=document.getElementById("addSticker");
@@ -226,6 +241,6 @@
 
   var req=indexedDB.open("one-at-a-time",1);
   req.onupgradeneeded=function(){req.result.createObjectStore("files",{keyPath:"id"});};
-  req.onsuccess=function(){db=req.result;render();};
+  req.onsuccess=function(){db=req.result;db.onversionchange=function(){db.close();location.reload();};render();share();};
   req.onerror=function(){say("File storage is blocked, so attachments and stickers are off.");render();};
 })();
