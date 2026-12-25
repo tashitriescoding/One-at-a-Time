@@ -139,7 +139,7 @@
   function place(){
     widget.style.left=8+s.x*Math.max(0,innerWidth-widget.offsetWidth-16)+"px";
     widget.style.top=8+s.y*Math.max(0,innerHeight-widget.offsetHeight-16)+"px";
-    widget.classList.toggle("below",widget.offsetTop<100);
+    widget.classList.toggle("flip",widget.offsetLeft+widget.offsetWidth+140>innerWidth);
   }
   function draggable(){
     widget.addEventListener("pointerdown",function(e){
@@ -185,7 +185,7 @@
       tip.textContent=text; tip.classList.add("on");
       var r=b.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
       var x=r.left+r.width/2-w/2, y=r.top-h-8;
-      if(b.closest(".tw-menu")){x=r.left-w-8;y=r.top+(r.height-h)/2;if(x<6)x=r.right+8;}
+      if(b.closest(".tw-menu")){x=r.right+8;y=r.top+(r.height-h)/2;if(x+w>innerWidth-6||b.closest(".flip"))x=r.left-w-8;}
       else if(b.dataset.act==="close"||b.dataset.act==="toggle"||b.dataset.act==="reset"||y<6) y=r.bottom+8;
       if(y+h>innerHeight-6) y=r.top-h-8;
       tip.style.left=Math.max(6,Math.min(x,innerWidth-w-6))+"px"; tip.style.top=y+"px";
