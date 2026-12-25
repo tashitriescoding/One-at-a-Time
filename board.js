@@ -17,10 +17,46 @@
   }
   function put(f){return store("readwrite",function(s){return s.put(f);});}
   function drop(id){return store("readwrite",function(s){return s.delete(id);});}
+    function toPng(file,cut){
+    if(file.type==="image/gif") return Promise.resolve(file);
+    return createImageBitmap(file).then(function(img){
+      var k=Math.min(1,800/Math.max(img.width,img.height));
+      var w=Math.max(1,Math.round(img.width*k)), h=Math.max(1,Math.round(img.height*k));
+      var c=el("canvas",{width:w,height:h}), g=c.getContext("2d");
+      g.drawImage(img,0,0,w,h);
+      if(cut) removeBackground(g,w,h);
+      return new Promise(function(ok){c.toBlob(function(b){ok(b||file);},"image/png");});
+    }).catch(function(){return file;});
+  }
+  // clears the colour of the top-left corner, working inward from the edges
+  function removeBackground(g,w,h){
+    var data=g.getImageData(0,0,w,h), d=data.data, seen=new Uint8Array(w*h), stack=[], x, y;
+    if(d[3]===0) return; // already transparent
+    var R=d[0], G=d[1], B=d[2];
+    for(x=0;x<w;x++) stack.push(x,(h-1)*w+x);
+    for(y=0;y<h;y++) stack.push(y*w,y*w+w-1);
+    while(stack.length){
+      var i=stack.pop(), p=i*4;
+      if(seen[i]) continue;
+      seen[i]=1;
+      if(Math.abs(d[p]-R)+Math.abs(d[p+1]-G)+Math.abs(d[p+2]-B)>40) continue;
+      d[p+3]=0;
+      if(i%w>0) stack.push(i-1);
+      if(i%w<w-1) stack.push(i+1);
+      if(i>=w) stack.push(i-w);
+      if(i<w*(h-1)) stack.push(i+w);
+    }
+    g.putImageData(data,0,0);
+  }
   function addFiles(list,task){
     if(!db) return say("This browser is blocking file storage.");
-    Promise.all(Array.from(list).filter(function(f){return task||f.type.indexOf("image/")===0;}).map(function(f,i){
-      return put({id:Date.now()+"-"+Math.random(),task:task,name:f.name,blob:f,x:4+i*6,y:40+i*30,w:120,r:0});
+    var box=document.getElementById("cut"), cut=!box||box.checked;
+    var picked=Array.from(list).filter(function(f){return task||f.type.indexOf("image/")===0;});
+    Promise.all(picked.map(function(f,i){
+      return (task?Promise.resolve(f):toPng(f,cut)).then(function(blob){
+        var name=blob===f?f.name:f.name.replace(/\.\w+$/,"")+".png";
+        return put({id:Date.now()+"-"+Math.random(),task:task,name:name,blob:blob,x:4+i*6,y:40+i*30,w:120,r:0});
+      });
     })).then(render);
   }
   function url(b){var u=URL.createObjectURL(b);urls.push(u);return u;}
