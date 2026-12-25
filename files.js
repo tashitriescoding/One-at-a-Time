@@ -1,6 +1,7 @@
 // Syncs pegboard files (attachments, links, stickers) and board look with Supabase.
 (function(){
   var OUT="one-at-a-time:fileout", INIT="one-at-a-time:fileinit", LOOK="one-at-a-time:board", DIRTY="one-at-a-time:lookdirty", TIMER="one-at-a-time:timer";
+  var lastError="";
   function get(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v===null||v===undefined?d:v;}catch(e){return d;}}
   function set(k,v){localStorage.setItem(k,JSON.stringify(v));}
   function mark(id,op){var o=get(OUT,{});o[id]={op:op,n:Date.now()+Math.random()};set(OUT,o);}
@@ -39,8 +40,9 @@
     }
   }
   async function run(){
+    lastError="";
     var db=CLOUD.db, u=await CLOUD.user(); if(!u||STORE.guest()) return false;
-    if(!(await CLOUD.sync())) throw new Error("offline");
+    if(!(await CLOUD.sync())){lastError="Task sync failed.";throw new Error(lastError);}
     var path=function(id){return u.id+"/"+id;}, store=db&&db.storage.from("files"), changed=false;
     var saved=ok(await db.from("files").select("meta").eq("id","_look"))[0], mine=readLook(), theirs=saved&&saved.meta&&saved.meta.look;
     var timerSnap=readTimer();
@@ -73,9 +75,16 @@
           }
           var meta=Object.assign({},f,{type:f.blob&&f.blob.type});delete meta.blob;
           ok(await db.from("files").upsert({id:id,meta:meta},{onConflict:"user_id,id"}));
+        }else{
+          // Missing local entry for a "put" queue item: drop stale outbox key so it can't block sign-out forever.
+          var stale=get(OUT,{}); if(stale[id]&&stale[id].n===out[id].n){delete stale[id];set(OUT,stale);}
+          continue;
         }
         var now=get(OUT,{}); if(now[id]&&now[id].n===out[id].n){delete now[id];set(OUT,now);}
-      }catch(e){console.warn("file not synced",id,e);}
+      }catch(e){
+        lastError=(e&&e.message)||"File upload failed.";
+        console.warn("file not synced",id,e);
+      }
     }
     var remote=await CLOUD.all(function(){return db.from("files").select("*").order("id");});
     remote=remote.filter(function(r){return r.id!=="_look";});
@@ -116,13 +125,14 @@
     local.forEach(function(f){if(!f.up||f.link) mark(f.id,"put");});
     var tasksOk=await CLOUD.sync();
     var filesOk=false;
-    try{await sync();filesOk=true;}catch(e){filesOk=false;}
+    try{await sync();filesOk=true;}catch(e){filesOk=false;if(!lastError)lastError=(e&&e.message)||"Sync failed.";}
     var dirtyLook=!!localStorage.getItem(DIRTY);
     return {
       ok:!!tasksOk&&filesOk&&!CLOUD.pending()&&!pending()&&!dirtyLook,
       tasksPending:CLOUD.pending(),
       filesPending:pending(),
-      lookPending:dirtyLook
+      lookPending:dirtyLook,
+      error:lastError
     };
   }
   function pending(){return Object.keys(get(OUT,{})).length;}
