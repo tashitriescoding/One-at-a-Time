@@ -1,6 +1,6 @@
-// Syncs pegboard files (attachments, links, stickers) with Supabase. Run upgrade.sql once first.
+// Syncs pegboard files (attachments, links, stickers) and board look with Supabase.
 (function(){
-  var OUT="one-at-a-time:fileout", INIT="one-at-a-time:fileinit", LOOK="one-at-a-time:board", DIRTY="one-at-a-time:lookdirty";
+  var OUT="one-at-a-time:fileout", INIT="one-at-a-time:fileinit", LOOK="one-at-a-time:board", DIRTY="one-at-a-time:lookdirty", TIMER="one-at-a-time:timer";
   function get(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v===null||v===undefined?d:v;}catch(e){return d;}}
   function set(k,v){localStorage.setItem(k,JSON.stringify(v));}
   function mark(id,op){var o=get(OUT,{});o[id]={op:op,n:Date.now()+Math.random()};set(OUT,o);}
@@ -25,14 +25,30 @@
     if(window.STORE&&STORE.set){try{STORE.set(LOOK,v);}catch(e){}}
     set(LOOK,v);
   }
+  function readTimer(){
+    try{
+      var raw=(window.STORE&&STORE.area?STORE.area().getItem(TIMER):null)||localStorage.getItem(TIMER);
+      return raw?JSON.parse(raw):null;
+    }catch(e){return null;}
+  }
+  function flushLook(){
+    var look=readLook();
+    if(look){
+      set(LOOK,look);
+      set(DIRTY,"1");
+    }
+  }
   async function run(){
     var db=CLOUD.db, u=await CLOUD.user(); if(!u||STORE.guest()) return false;
     if(!(await CLOUD.sync())) throw new Error("offline");
     var path=function(id){return u.id+"/"+id;}, store=db&&db.storage.from("files"), changed=false;
     var saved=ok(await db.from("files").select("meta").eq("id","_look"))[0], mine=readLook(), theirs=saved&&saved.meta&&saved.meta.look;
+    var timerSnap=readTimer();
     if(get(DIRTY,0)&&mine){
       var merged=Object.assign({},theirs,mine,{notes:Object.assign({},theirs&&theirs.notes,mine.notes)});
-      ok(await db.from("files").upsert({id:"_look",meta:{look:merged}},{onConflict:"user_id,id"}));
+      var meta={look:merged};
+      if(timerSnap) meta.timer=timerSnap;
+      ok(await db.from("files").upsert({id:"_look",meta:meta},{onConflict:"user_id,id"}));
       writeLook(merged);
       localStorage.removeItem(DIRTY);
       changed=true;
@@ -93,8 +109,22 @@
     }
     return changed;
   }
-  window.FILES={mark:mark,
-    sync:function(){return navigator.locks?navigator.locks.request("one-at-a-time-files",run):run();},
-    pending:function(){return Object.keys(get(OUT,{})).length;}
-  };
+  function sync(){return navigator.locks?navigator.locks.request("one-at-a-time-files",run):run();}
+  async function saveAll(){
+    flushLook();
+    var local=await idb("readonly",function(s){return s.getAll();}).catch(function(){return [];});
+    local.forEach(function(f){if(!f.up||f.link) mark(f.id,"put");});
+    var tasksOk=await CLOUD.sync();
+    var filesOk=false;
+    try{await sync();filesOk=true;}catch(e){filesOk=false;}
+    var dirtyLook=!!localStorage.getItem(DIRTY);
+    return {
+      ok:!!tasksOk&&filesOk&&!CLOUD.pending()&&!pending()&&!dirtyLook,
+      tasksPending:CLOUD.pending(),
+      filesPending:pending(),
+      lookPending:dirtyLook
+    };
+  }
+  function pending(){return Object.keys(get(OUT,{})).length;}
+  window.FILES={mark:mark,sync:sync,saveAll:saveAll,flushLook:flushLook,pending:pending};
 })();
