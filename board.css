@@ -49,7 +49,7 @@ label:focus-within{outline:2px solid var(--ink);outline-offset:3px}
 
 /* peel by the corner (top note only) */
 .sticky.top{--p:34px;clip-path:polygon(-50px -50px,calc(100% + 50px) -50px,calc(100% + 50px) calc(100% - var(--p) - 50px),calc(100% - var(--p) - 50px) calc(100% + 50px),-50px calc(100% + 50px))}
-.sticky.top:hover{--p:44px}
+.sticky.top:has(>.peel:hover,>.peel:focus-visible){--p:44px}
 .sticky.top.pulling:hover{cursor:grabbing}
 .peel{position:absolute;right:0;bottom:0;width:var(--p);height:var(--p);padding:0;border:0;cursor:grab;touch-action:none;background:linear-gradient(135deg,#fff 0,#e9e6e2 50%,transparent 50%)}
 .peel:active{cursor:grabbing}
