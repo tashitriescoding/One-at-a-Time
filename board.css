@@ -79,3 +79,16 @@ main.wide .btn2{font-size:12px;padding:4px 12px}
   .tools .note{flex-basis:auto;line-height:1.5}
   #board{min-height:calc(100vh - 110px)}
 }
+
+
+/* peel by the corner */
+.sticky.top::after{display:none}
+.sticky.top{--p:34px;clip-path:polygon(-50px -50px,calc(100% + 50px) -50px,calc(100% + 50px) calc(100% - var(--p) - 50px),calc(100% - var(--p) - 50px) calc(100% + 50px),-50px calc(100% + 50px))}
+.sticky.top:hover{--p:44px}
+.sticky .peel{position:absolute;right:0;bottom:0;width:var(--p);height:var(--p);padding:0;border:0;cursor:grab;touch-action:none;background:linear-gradient(135deg,#fff 0,#e9e6e2 50%,transparent 50%)}
+.sticky .peel:active{cursor:grabbing}
+.sticky .peel:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+.hint{position:absolute;right:8px;bottom:calc(var(--p) + 4px);background:#fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;opacity:0;pointer-events:none}
+.sticky.top:hover .hint,.sticky .peel:focus-visible~.hint,.hint:has(+.peel:focus-visible){opacity:1}
+.sticky.pulling .hint{opacity:0}
+@media (hover:none){.hint{opacity:1}}
