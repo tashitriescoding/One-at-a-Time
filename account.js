@@ -1,5 +1,5 @@
 (function(){
-  var db=CLOUD.db, limit=20;
+  var db=CLOUD.db, limit=20, verifiedSave=false;
   function $(id){return document.getElementById(id);}
   function say(s,err){
     var m=$("msg");
@@ -22,6 +22,17 @@
   function load(text,sub,fn){
     if(window.LOADER) return LOADER.wrap(fn,text,sub);
     return Promise.resolve().then(fn);
+  }
+  function updateSignoutState(status){
+    var el=$("signoutState");
+    if(!el) return;
+    if(status){el.textContent=status;return;}
+    var pending=CLOUD.pending()+(window.FILES?FILES.pending():0)+(localStorage.getItem("one-at-a-time:lookdirty")?1:0);
+    el.textContent=pending
+      ?"You have "+pending+" unsaved item(s). Click Save work before signing out."
+      :verifiedSave
+        ?"Everything is saved to your account. Safe to sign out."
+        :"Click Save work to verify your lists, tasks, and pegboard are saved.";
   }
   async function show(){
     var u=null;
@@ -50,6 +61,7 @@
           return line(l.name,btns,active?0:-1);
         }));
         await history(lists);
+        updateSignoutState();
       }catch(e){
         say(e.message||"Couldn't load your account data.",true);
       }
@@ -95,14 +107,38 @@
       say(FILES.pending()?"Downloaded, but some files on this device haven't synced and are missing.":"Downloaded.",!!FILES.pending());
     });
   });
-  $("logout").onclick=act(async function(){
+  async function saveWork(){
     say("Saving your changes…");
-    await load("Saving changes","Flushing pending edits before sign out",async function(){
-      var saved=await CLOUD.sync();
-      try{await FILES.sync();}catch(e){saved=false;}
-      if((!saved||CLOUD.pending()||FILES.pending())&&!confirm("Some tasks or files haven't saved online. Sign out and lose them?")) return say("Still signed in.");
-      var r=await db.auth.signOut({scope:"local"});if(r.error) return say("Couldn't sign out. Check your connection and try again.",true);await CLOUD.forget();location.reload();
+    var res=await load("Saving work","Syncing lists, tasks & pegboard",async function(){
+      return window.FILES&&FILES.saveAll?await FILES.saveAll():{ok:await CLOUD.sync(),tasksPending:CLOUD.pending(),filesPending:0,lookPending:false};
     });
+    verifiedSave=!!res.ok;
+    if(verifiedSave){
+      say("Everything is saved to your account.");
+      updateSignoutState("Everything is saved to your account. Safe to sign out.");
+    }else{
+      var msg="Still pending: tasks ("+res.tasksPending+"), files ("+res.filesPending+")"+(res.lookPending?", board layout":"")+".";
+      say(msg,true);
+      updateSignoutState(msg+" Check your connection and try Save work again.");
+    }
+    return verifiedSave;
+  }
+  $("logout").onclick=function(){
+    verifiedSave=false;
+    $("signoutPanel").hidden=false;
+    updateSignoutState();
+  };
+  $("saveWork").onclick=act(saveWork);
+  $("cancelLogout").onclick=function(){$("signoutPanel").hidden=true;};
+  $("confirmLogout").onclick=act(async function(){
+    if(!verifiedSave){
+      var okSave=await saveWork();
+      if(!okSave&&!confirm("Some tasks, lists, or pegboard files may not be saved online yet. Sign out anyway?")) return;
+    }
+    var r=await db.auth.signOut({scope:"local"});
+    if(r.error) return say("Couldn't sign out. Check your connection and try again.",true);
+    await CLOUD.forget();
+    location.reload();
   });
   $("remove").onclick=act(async function(){
     if(!confirm("Permanently delete your account, tasks and files?")) return;
