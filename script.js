@@ -1,8 +1,7 @@
 (function(){
   var LABELS=["Urgent","Soon","Later"], COLORS=["#FFB5C1","#FFE59A","#A9D3FF"], MINT="#B7E1D1", KEY="one-at-a-time:v1";
   var state={tasks:[],done:0}, busy=false, queueOpen=false, editing=null;
-  try{var raw=localStorage.getItem(KEY); if(raw){var p=JSON.parse(raw); if(p&&Array.isArray(p.tasks)) state=p;}}catch(e){}
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+  state=STORE.tasks();
   function sorted(){return state.tasks.slice().sort(function(a,b){return a.u-b.u||a.t-b.t;});}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 
@@ -86,8 +85,7 @@
     var f=document.getElementById("front"); if(f) f.setAttribute("fill",MINT);
     document.getElementById("tick").disabled=true; document.getElementById("editCur").disabled=true;
     setTimeout(function(){
-      state.tasks=state.tasks.filter(function(t){return t.id!==cur.id;});
-      state.done=(state.done||0)+1; save(); busy=false;
+      STORE.complete(cur.id); state=STORE.tasks(); busy=false;
       if(editing===cur.id) resetForm();
       render();
     },750);
@@ -98,18 +96,19 @@
     e.preventDefault();
     var s=text.value.trim(); if(!s) return;
     if(editing!==null){
-      state.tasks.forEach(function(t){if(t.id===editing){t.s=s;t.n=desc.value.trim();t.d=due.value;}});
+      var old=state.tasks.find(function(t){return t.id===editing;});
+      if(old&&!STORE.save(Object.assign({},old,{s:s,n:desc.value.trim(),d:due.value}))) return;
     }else{
       var u=+form.querySelector("input[name=u]:checked").value;
-      state.tasks.push({id:Date.now()+Math.random(),s:s,n:desc.value.trim(),d:due.value,u:u,t:Date.now()});
+      if(!STORE.save({id:Date.now()+Math.random(),s:s,n:desc.value.trim(),d:due.value,u:u,t:Date.now()})) return;
     }
-    save(); resetForm(); render();
+    state=STORE.tasks(); resetForm(); render();
   });
-  window.addEventListener("storage",function(e){
-    if(e.key!==KEY) return;
-    try{state=JSON.parse(e.newValue)||{tasks:[],done:0};}catch(x){return;}
+  function refresh(){
+    state=STORE.tasks();
     if(editing!==null&&!state.tasks.some(function(t){return t.id===editing;})) resetForm();
     render();
-  });
+  }
+  addEventListener("storage",refresh); addEventListener("work",refresh);
   render();
 })();
