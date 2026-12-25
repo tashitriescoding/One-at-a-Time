@@ -22,13 +22,14 @@ main.wide{max-width:640px;gap:14px}
 .line{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .line:first-child{border-top:0;padding-top:2px}
 .line span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
-.line .btn,.line .btn2{padding:6px 16px;font-size:14px;line-height:1.4;min-height:36px}
+.line .btn,.line .btn2,.signout-panel .btn,.signout-panel .btn2{padding:6px 16px;font-size:14px;line-height:1.4;min-height:36px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .acct-card .acts{margin-top:12px}
 .acct-foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:16px 20px;border:1.5px solid var(--line)}
 .acct-foot .acts{margin-top:0}
-.signout-panel{margin-top:12px;padding:14px 16px;border-radius:18px;background:var(--cream);border:1.5px solid var(--line);display:grid;gap:10px}
-.signout-panel p{margin:0;font-size:13px;color:var(--ink2)}
+.signout-panel{flex-basis:100%;margin-top:4px;padding:14px 16px;border-radius:18px;background:var(--cream);border:1.5px solid var(--line);display:grid;gap:10px}
+.signout-panel p{margin:0;font-size:13px;line-height:1.5;color:var(--ink2)}
+.signout-panel .err-detail{font-size:12px;color:var(--over);overflow-wrap:anywhere}
 .danger{color:var(--over);border-color:#e5b8c2}
 .danger:hover{border-color:var(--over);background:#fff5f7}
 #more{margin-top:12px}
@@ -78,11 +79,12 @@ main.wide{max-width:640px;gap:14px}
         <button class="btn2" id="logout">Sign out</button>
       </div>
       <button class="btn2 danger" id="remove">Delete account</button>
-      <div class="signout-panel" id="signoutPanel" hidden style="flex-basis:100%">
-        <p id="signoutState">Check your backend save before signing out.</p>
+      <div class="signout-panel" id="signoutPanel" hidden>
+        <p id="signoutState"></p>
+        <p class="err-detail" id="signoutError" hidden></p>
         <div class="acts">
           <button class="btn" type="button" id="saveWork">Save work</button>
-          <button class="btn2 danger" type="button" id="confirmLogout">Sign out</button>
+          <button class="btn2 danger" type="button" id="confirmLogout">Sign out anyway</button>
           <button class="btn2" type="button" id="cancelLogout">Cancel</button>
         </div>
       </div>
