@@ -10,6 +10,7 @@ FILES
   index.html  The structure: what is on the page.
   style.css   The looks: colors (see :root at the top), spacing, fonts.
   script.js   The behavior: state, render(), saving, editing.
+  board.html, board.css, board.js  The pegboard page.
 
 WHERE TO START TINKERING
   - Change the palette: the variables in :root at the top of style.css.
