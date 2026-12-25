@@ -4,7 +4,7 @@
   var NAMES={focus:"Focus",short:"Short break",long:"Long break"};
   var onPage=!!document.getElementById("timerPage"), s, audio, root, widget;
   function load(){
-    var d={mode:"focus",len:{focus:25,short:5,long:15},left:1500,end:null,rounds:0,widget:false,x:1,y:1};
+    var d={mode:"focus",len:{focus:25,short:5,long:15},left:1500,end:null,rounds:0,widget:false,x:1,y:1,min:false,clear:false};
     try{s=Object.assign(d,JSON.parse(localStorage.getItem(KEY)));}catch(e){s=s||d;}
   }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
@@ -21,6 +21,22 @@
     save();paint();
   }
   function reset(){load();setMode(s.mode);save();paint();}
+  // plays ringtone.mp3 from the app folder; falls back to the beeps if it can't
+  var tone=new Audio("ringtone.mp3"), stopper;
+  tone.preload="auto";
+  function quiet(){clearTimeout(stopper);tone.pause();tone.currentTime=0;}
+  function ring(){
+    quiet();
+    var p=tone.play(); if(p) p.catch(chime);
+    stopper=setTimeout(quiet,30000);
+  }
+  // any click or key press stops the ringtone, and lets this page make sound later
+  function wake(){
+    quiet();
+    try{audio=audio||new AudioContext();audio.resume();}catch(e){}
+  }
+  document.addEventListener("pointerdown",wake,true);
+  document.addEventListener("keydown",wake,true);
   function chime(){
     if(!audio) return;
     [0,.25,.5].forEach(function(d,i){
@@ -43,9 +59,9 @@
       '<circle class="knob" cx="100" cy="100" r="'+(small?20:16)+'"/><circle class="eye" cx="95" cy="98" r="2.4"/><circle class="eye" cx="105" cy="98" r="2.4"/></svg>';
   }
   function clock(){
-    return '<div class="clock"><button type="button" class="top" data-act="toggle"></button>'+
-      '<button type="button" class="dot" data-act="reset" aria-label="Reset timer" title="Reset"></button>'+
-      '<div class="body">'+dial(!onPage)+'<b class="time"></b></div></div>';
+    return '<div class="clock"><div class="body">'+dial(!onPage)+'<b class="time"></b><div class="controls">'+
+      '<button type="button" class="play" data-act="toggle"></button>'+
+      '<button type="button" class="again" data-act="reset" aria-label="Reset timer"><span aria-hidden="true">\u21BB</span>'+(onPage?' Reset':'')+'</button></div></div></div>';
   }
   function paint(){
     var sec=left(), min=sec/60, time=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
@@ -54,27 +70,34 @@
     root.querySelector(".wedge").setAttribute("d",
       min>=60?"M100 4a96 96 0 1 1 -.1 0z":min>0?"M100 100L"+point(0,96)+"A96 96 0 "+(min>30?1:0)+" 1 "+point(min,96)+"z":"");
     root.querySelector(".time").textContent=time;
-    var top=root.querySelector(".top");
-    top.textContent=s.end?"Pause":"Start";
-    top.setAttribute("aria-label",top.textContent+" "+NAMES[s.mode].toLowerCase());
+    var play=root.querySelector(".play"), label=s.end?"Pause":sec<s.len[s.mode]*60?"Resume":"Start";
+    if(play.textContent!==label) play.textContent=label;
+    play.setAttribute("aria-label",label+" "+NAMES[s.mode].toLowerCase());
     if(onPage){
       document.title=(s.end?time+" · ":"")+"Timer · One at a time";
       var d=root.querySelector(".dial");
       d.setAttribute("aria-valuenow",Math.ceil(min));
       d.classList.toggle("locked",!!s.end);
-      document.querySelectorAll("[data-mode-btn]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.modeBtn===s.mode);});
+      document.querySelectorAll("[data-mode-btn]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.modeBtn===s.mode);b.querySelector("small").textContent=s.len[b.dataset.modeBtn]+" min";});
       document.getElementById("rounds").textContent=s.rounds+(s.rounds===1?" focus round":" focus rounds")+" finished";
       document.getElementById("float").textContent=s.widget?"Remove widget":"Add as widget";
       var t=null;
       try{t=JSON.parse(localStorage.getItem(TASKS)).tasks.sort(function(a,b){return a.u-b.u||a.t-b.t;})[0];}catch(e){}
       document.getElementById("now").textContent=t?"Working on: "+t.s:"No task yet. Add one on the Tasks page.";
-    }else widget.hidden=!s.widget;
+    }else{
+      widget.hidden=!s.widget;
+      widget.classList.toggle("min",!!s.min);
+      widget.classList.toggle("clear",!!s.clear);
+      var mb=widget.querySelector("[data-act=min]"), cb=widget.querySelector("[data-act=clear]");
+      mb.textContent=s.min?"Expand":"Minimize";
+      cb.textContent=s.clear?"Solid":"Transparent";
+    }
   }
   function tick(){
     load();
     if(s.end&&left()===0){
       if(s.mode==="focus"){s.rounds++;setMode(s.rounds%4?"short":"long");}else setMode("focus");
-      save();chime();
+      save();ring();
       if(root){root.classList.add("done");setTimeout(function(){root.classList.remove("done");},4000);}
     }
     paint();
@@ -84,7 +107,13 @@
     var act=a.dataset.act;
     if(act==="toggle") toggle();
     if(act==="reset") reset();
-    if(act==="close"){load();s.widget=false;save();paint();}
+    if(act==="close"){
+      // touch screens have no hover, so the first tap opens the options
+      var w=a.parentNode;
+      if(matchMedia("(hover:none)").matches&&!w.classList.contains("open")){w.classList.add("open");return;}
+      load();s.widget=false;save();paint();
+    }
+    if(act==="min"||act==="clear"){load();s[act]=!s[act];save();paint();place();}
   }
 
   // drag on the big dial to set the minutes; arrow keys do the same
@@ -110,22 +139,65 @@
   function place(){
     widget.style.left=8+s.x*Math.max(0,innerWidth-widget.offsetWidth-16)+"px";
     widget.style.top=8+s.y*Math.max(0,innerHeight-widget.offsetHeight-16)+"px";
+    widget.classList.toggle("below",widget.offsetTop<100);
   }
   function draggable(){
     widget.addEventListener("pointerdown",function(e){
       if(e.button||e.target.closest("button,a")) return;
       var dx=e.clientX-widget.offsetLeft, dy=e.clientY-widget.offsetTop;
       widget.setPointerCapture(e.pointerId); widget.classList.add("drag");
+      var x=s.x, y=s.y;
       widget.onpointermove=function(m){
-        s.x=Math.max(0,Math.min(1,(m.clientX-dx-8)/Math.max(1,innerWidth-widget.offsetWidth-16)));
-        s.y=Math.max(0,Math.min(1,(m.clientY-dy-8)/Math.max(1,innerHeight-widget.offsetHeight-16)));
+        s.x=x=Math.max(0,Math.min(1,(m.clientX-dx-8)/Math.max(1,innerWidth-widget.offsetWidth-16)));
+        s.y=y=Math.max(0,Math.min(1,(m.clientY-dy-8)/Math.max(1,innerHeight-widget.offsetHeight-16)));
         place();
       };
       widget.onpointerup=widget.onpointercancel=function(){
         widget.onpointermove=null; widget.classList.remove("drag");
-        var x=s.x,y=s.y; load(); s.x=x; s.y=y; save();
+        load(); s.x=x; s.y=y; save();
       };
     });
+  }
+
+  // short descriptions on hover: each one disappears after 2 seconds
+  function describe(b){
+    if(b.classList.contains("play")) return s.end?"Pause the countdown":"Begin counting down";
+    if(b.classList.contains("again")) return "Start this timer over";
+    var m=b.dataset.modeBtn, a=b.dataset.act;
+    if(m) return {focus:"Time to work on your task",short:"A quick breather",long:"A longer rest"}[m];
+    if(a==="close") return "Put the widget away";
+    if(a==="min") return s.min?"Show the full clock":"Shrink to a small bar";
+    if(a==="clear") return s.clear?"Make the widget solid":"See the page behind it";
+    if(b.id==="float") return s.widget?"Stop showing it on other pages":"Keep the timer on other pages";
+    if(b.classList.contains("moon")){if(b.title){b.dataset.tip=b.title;b.removeAttribute("title");}return b.dataset.tip;}
+    if(b.tagName==="A") return b.closest(".tw")?"Go to the full timer":"Return to your task list";
+  }
+  function descriptions(){
+    var tip=document.createElement("div"), current=null, wait;
+    tip.className="tip"; tip.setAttribute("role","tooltip"); tip.id="tip"; document.body.append(tip);
+    function hide(){clearTimeout(wait);tip.classList.remove("on");}
+    function leave(){hide();if(current)current.removeAttribute("aria-describedby");current=null;}
+    function show(b){
+      if(b===current) return;
+      leave();
+      var text=b&&describe(b); if(!text) return;
+      current=b; b.setAttribute("aria-describedby","tip");
+      tip.textContent=text; tip.classList.add("on");
+      var r=b.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
+      var x=r.left+r.width/2-w/2, y=r.top-h-8;
+      if(b.closest(".tw-menu")){x=r.left-w-8;y=r.top+(r.height-h)/2;if(x<6)x=r.right+8;}
+      else if(b.dataset.act==="close"||b.dataset.act==="toggle"||b.dataset.act==="reset"||y<6) y=r.bottom+8;
+      if(y+h>innerHeight-6) y=r.top-h-8;
+      tip.style.left=Math.max(6,Math.min(x,innerWidth-w-6))+"px"; tip.style.top=y+"px";
+      wait=setTimeout(hide,2000);
+    }
+    var sel=onPage?"button,a.btn2":".tw button,.tw a";
+    function find(e){return e.target.closest&&e.target.closest(sel);}
+    document.addEventListener("pointerover",function(e){if(e.pointerType==="touch")return;var b=find(e);if(b)show(b);else leave();});
+    document.addEventListener("focusin",function(e){var b=find(e);if(b&&b.matches(":focus-visible"))show(b);});
+    document.addEventListener("focusout",leave);
+    document.addEventListener("pointerdown",hide);
+    document.documentElement.addEventListener("pointerleave",leave);
   }
 
   load();
@@ -141,13 +213,15 @@
   }else{
     widget=document.createElement("aside");
     widget.className="tw"; widget.setAttribute("aria-label","Study timer");
-    widget.innerHTML=clock()+'<div class="tw-bar"><a href="timer.html">Open</a><button type="button" data-act="close">Hide</button></div>';
+    widget.innerHTML=clock()+'<div class="tw-bar"><a href="timer.html">Open</a><span class="hidewrap"><button type="button" data-act="close">Hide</button>'+
+      '<span class="tw-menu"><button type="button" data-act="min">Minimize</button><button type="button" data-act="clear">Transparent</button></span></span></div>';
     document.body.append(widget); root=widget;
     widget.addEventListener("click",onClick);
     draggable();
     addEventListener("resize",place);
   }
   paint();
+  descriptions();
   if(widget){place();new ResizeObserver(place).observe(widget);}
   setInterval(tick,250);
   addEventListener("storage",function(e){if(e.key===KEY){load();paint();if(widget&&!widget.classList.contains("drag"))place();}});
