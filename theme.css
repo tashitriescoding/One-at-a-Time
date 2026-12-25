@@ -13,7 +13,7 @@ main{padding-bottom:80px}
 :root[data-theme=dark]{color-scheme:dark;--page:#1D1A24;--card:#282431;--cream:#353041;--ink:#F4F0FA;--ink2:#CBC4D8;--ink3:#9D95AE;--line:#423C50;--over:#FF9DB0;--field:#211E29}
 [data-theme=dark] :is(input[type=text],input[type=date],input[type=email],input[type=password],input[type=search],textarea,.levels span){background:var(--field)}
 /* anything sitting on a pastel keeps dark text */
-[data-theme=dark] :is(.chip.c0,.chip.c1,.chip.c2,.chip.cd,.levels input:checked+span,.modes [aria-pressed=true],.clock .top,.ib:hover){--ink:#221f29;color:var(--ink)}
+[data-theme=dark] :is(.chip.c0,.chip.c1,.chip.c2,.chip.cd,.levels input:checked+span,.modes [aria-pressed=true],.controls .play,.ib:hover){--ink:#221f29;color:var(--ink)}
 [data-theme=dark] .levels label:nth-child(1) input:checked+span{background:var(--pink)}
 [data-theme=dark] .levels label:nth-child(2) input:checked+span{background:var(--yellow)}
 [data-theme=dark] .levels label:nth-child(3) input:checked+span{background:var(--blue)}
@@ -22,7 +22,6 @@ main{padding-bottom:80px}
 [data-theme=dark] .blob path:first-child{fill:#ECE7F6}
 [data-theme=dark] :is(.pop,.moon,.sticker .bar){background:var(--cream)}
 [data-theme=dark] .clock .body{background:var(--cream);box-shadow:0 8px 20px #0006}
-[data-theme=dark] .tw-bar>*{background:var(--cream)}
 [data-theme=dark] .dial .knob{fill:#ECE7F6}
 [data-theme=dark] .dial .eye{fill:#221f29}
 /* account button (its styles are added by cloud.js) */
