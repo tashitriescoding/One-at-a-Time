@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pegboard · One at a time</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+<main class="wide">
+  <header class="card head"><b>Pegboard</b><a class="btn2" href="index.html">Back to tasks</a></header>
+  <div class="card tools">
+    <label class="btn2">Add stickers<input type="file" id="addSticker" accept="image/*" multiple></label>
+    <label>Board <input type="color" id="bg" value="#f7f3ef"></label>
+    <label>Holes <input type="color" id="hole" value="#d9d2ca"></label>
+    <label>Note size <input type="range" id="size" min="180" max="300" value="220"></label>
+    <button class="btn2" id="tidy" type="button">Tidy up</button>
+    <p class="note" id="msg" role="status">Drop files on a note to attach them. Only the top task peels off.</p>
+  </div>
+  <section id="board" aria-label="Pegboard"></section>
+</main>
+<script src="board.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+(function(){
+  var KEY="one-at-a-time:v1", LOOK="one-at-a-time:board", COLORS=["#FFB5C1","#FFE59A","#A9D3FF"], SWATCH=COLORS.concat("#B7E1D1","#E4D4FF","#FBF9F6");
+  var board=document.getElementById("board"), msg=document.getElementById("msg"), db, urls=[], run=0;
+  var wide=matchMedia("(min-width:760px)");
+  function read(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+  function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){say("Couldn't save. Browser storage is full or blocked.");return false;}}
+  var look=read(LOOK)||{}; look.notes=look.notes||{};
+  function say(s){msg.textContent=s;}
+  function save(){write(LOOK,look);}
+  function sorted(s){return s.tasks.slice().sort(function(a,b){return a.u-b.u||a.t-b.t;});}
+  function el(tag,props,kids){var e=Object.assign(document.createElement(tag),props||{});(kids||[]).forEach(function(k){if(k)e.append(k);});return e;}
+  function store(mode,fn){
+    return new Promise(function(ok,no){
+      var tx=db.transaction("files",mode), req=fn(tx.objectStore("files"));
+      tx.oncomplete=function(){ok(req.result);}; tx.onerror=tx.onabort=function(){say("Couldn't save that file. It may be too large.");no(tx.error);};
+    });
+  }
+  function put(f){return store("readwrite",function(s){return s.put(f);});}
+  function drop(id){return store("readwrite",function(s){return s.delete(id);});}
+  function addFiles(list,task){
+    if(!db) return say("This browser is blocking file storage.");
+    Promise.all(Array.from(list).filter(function(f){return task||f.type.indexOf("image/")===0;}).map(function(f,i){
+      return put({id:Date.now()+"-"+Math.random(),task:task,name:f.name,blob:f,x:4+i*6,y:40+i*30,w:120,r:0});
+    })).then(render);
+  }
+  function url(b){var u=URL.createObjectURL(b);urls.push(u);return u;}
+
+  function movable(node,pos,done){
+    node.style.left=pos.x+"%"; node.style.top=pos.y+"px";
+    node.addEventListener("pointerdown",function(e){
+      if(!wide.matches||e.button||e.target.closest("button,a,label,input,select,summary")) return;
+      var sx=e.clientX-node.offsetLeft, sy=e.clientY-node.offsetTop;
+      node.setPointerCapture(e.pointerId); node.classList.add("drag");
+      node.onpointermove=function(m){
+        pos.x=Math.max(0,Math.min(m.clientX-sx,board.clientWidth-node.offsetWidth))/board.clientWidth*100;
+        pos.y=Math.max(0,m.clientY-sy);
+        node.style.left=pos.x+"%"; node.style.top=pos.y+"px";
+      };
+      node.onpointerup=node.onpointercancel=function(){node.onpointermove=null;node.classList.remove("drag");done();fit();};
+    });
+  }
+  function fit(){
+    var h=0; Array.from(board.children).forEach(function(c){h=Math.max(h,c.offsetTop+c.offsetHeight+60);});
+    board.style.height=h+"px";
+  }
+
+  function fileChip(f){
+    var u=url(f.blob), img=f.blob.type.indexOf("image/")===0;
+    return el("span",{className:"file"},[
+      el("a",{href:u,download:f.name,title:"Download "+f.name},[img?el("img",{src:u,alt:f.name}):f.name]),
+      el("button",{className:"x",type:"button",textContent:"×",ariaLabel:"Remove "+f.name,onclick:function(){drop(f.id).then(render);}})
+    ]);
+  }
+  function sticky(t,i,files,top,open){
+    var l=look.notes[t.id]=look.notes[t.id]||{};
+    var cols=Math.max(1,Math.floor(board.clientWidth/((look.size||220)+30)));
+    if(l.x===undefined){l.x=(i%cols)*(100/cols)+2; l.y=30+Math.floor(i/cols)*((look.size||220)+50);}
+    function set(k,v){l[k]=v;save();render();}
+    var opts=el("div",{className:"opt"},SWATCH.map(function(c){
+      var b=el("button",{className:"sw",type:"button",ariaLabel:"Color "+c,onclick:function(){set("c",c);}});b.style.background=c;return b;
+    }));
+    var pick=el("input",{type:"color",value:l.c||COLORS[t.u],ariaLabel:"Custom color",onchange:function(){set("c",pick.value);}});
+    var fix=el("select",{ariaLabel:"Fastener",onchange:function(){set("f",fix.value);}},[["tack","Pin"],["tape","Tape"],["none","Plain"]].map(function(o){return el("option",{value:o[0],textContent:o[1]});}));
+    fix.value=l.f||"tack";
+    var input=el("input",{type:"file",multiple:true,onchange:function(){addFiles(input.files,String(t.id));}});
+    opts.append(pick,fix);
+    var det=el("details",{open:open.has(String(t.id))},[el("summary",{textContent:"Style"}),opts]);
+    var node=el("article",{className:"pin sticky "+(l.f||"tack")},[
+      el("h2",{textContent:t.s}), t.d&&el("span",{className:"due",textContent:"Due "+t.d}), t.n&&el("p",{textContent:t.n}),
+      el("div",{className:"files"},files.map(fileChip)),
+      el("label",{className:"attach"},["Attach file",input]),
+      top&&el("button",{className:"btn2 peel",type:"button",textContent:"Peel off (done)",onclick:function(){peel(node,t.id,files);}}),
+      det
+    ]);
+    node.dataset.id=t.id;
+    node.style.setProperty("--c",l.c||COLORS[t.u]);
+    node.style.setProperty("--r",look.tidy?"0deg":((Math.floor(t.t/7)%5)-2)+"deg");
+    node.ondragover=function(e){e.preventDefault();};
+    node.ondrop=function(e){e.preventDefault();addFiles(e.dataTransfer.files,String(t.id));};
+    movable(node,l,save);
+    return node;
+  }
+  function peel(node,id,files){
+    node.classList.add("peeling");
+    node.querySelector(".peel").disabled=true;
+    setTimeout(function(){
+      var s=read(KEY), cur=s&&sorted(s)[0];
+      if(!cur||cur.id!==id) return render();
+      s.tasks=s.tasks.filter(function(t){return t.id!==id;}); s.done=(s.done||0)+1;
+      if(!write(KEY,s)) return render();
+      delete look.notes[id]; save();
+      Promise.all(files.map(function(f){return drop(f.id);})).then(render);
+    },600);
+  }
+  function sticker(f){
+    function change(k,v){f[k]=v;put(f).then(render);}
+    function btn(txt,label,fn){return el("button",{className:"x",type:"button",textContent:txt,ariaLabel:label,onclick:fn});}
+    var node=el("div",{className:"pin sticker"},[el("img",{src:url(f.blob),alt:f.name}),el("div",{className:"bar"},[
+      btn("−","Smaller",function(){change("w",Math.max(50,f.w-20));}), btn("+","Bigger",function(){change("w",Math.min(360,f.w+20));}),
+      btn("↻","Rotate",function(){change("r",(f.r+15)%360);}), btn("×","Remove sticker",function(){drop(f.id).then(render);})
+    ])]);
+    node.style.setProperty("--w",f.w+"px"); node.style.setProperty("--r",f.r+"deg");
+    node.querySelector("img").onload=fit;
+    movable(node,f,function(){put(f);});
+    return node;
+  }
+
+  function render(){
+    var mine=++run;
+    (db?store("readonly",function(s){return s.getAll();}):Promise.resolve([])).then(function(files){
+      if(mine!==run) return;
+      var s=read(KEY), tasks=s&&s.tasks?sorted(s):[];
+      var open=new Set(Array.from(board.querySelectorAll("details[open]"),function(d){return d.closest("article").dataset.id;}));
+      urls.forEach(URL.revokeObjectURL); urls=[];
+      board.style.setProperty("--w",(look.size||220)+"px");
+      board.replaceChildren();
+      tasks.forEach(function(t,i){board.append(sticky(t,i,files.filter(function(f){return f.task===String(t.id);}),i===0,open));});
+      files.filter(function(f){return !f.task;}).forEach(function(f){board.append(sticker(f));});
+      if(!tasks.length) say("No notes yet. Add a task on the Tasks page and it shows up here.");
+      save(); fit();
+      // clear files left behind by tasks finished on the main page
+      if(s&&s.tasks) files.forEach(function(f){if(f.task&&!tasks.some(function(t){return String(t.id)===f.task;})) drop(f.id);});
+    });
+  }
+
+  var bg=document.getElementById("bg"), hole=document.getElementById("hole"), size=document.getElementById("size");
+  function theme(){var r=document.documentElement.style;r.setProperty("--bg",bg.value);r.setProperty("--hole",hole.value);}
+  bg.value=look.bg||bg.value; hole.value=look.hole||hole.value; size.value=look.size||220; theme();
+  bg.oninput=hole.oninput=function(){look.bg=bg.value;look.hole=hole.value;theme();save();};
+  size.onchange=function(){look.size=+size.value;save();render();};
+  document.getElementById("tidy").onclick=function(){look.tidy=true;look.notes=Object.fromEntries(Object.entries(look.notes).map(function(e){return[e[0],{c:e[1].c,f:e[1].f}];}));save();render();};
+  var add=document.getElementById("addSticker");
+  add.onchange=function(){addFiles(add.files,null);add.value="";};
+  board.ondragover=function(e){e.preventDefault();};
+  board.ondrop=function(e){e.preventDefault();if(!e.target.closest(".sticky"))addFiles(e.dataTransfer.files,null);};
+  window.addEventListener("storage",function(e){if(e.key===KEY)render();});
+  wide.addEventListener("change",render);
+
+  var req=indexedDB.open("one-at-a-time",1);
+  req.onupgradeneeded=function(){req.result.createObjectStore("files",{keyPath:"id"});};
+  req.onsuccess=function(){db=req.result;render();};
+  req.onerror=function(){say("File storage is blocked, so attachments and stickers are off.");render();};
+})();
