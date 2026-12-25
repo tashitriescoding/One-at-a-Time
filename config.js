@@ -1,2 +1,1 @@
-// Supabase > Project Settings > API. The publishable (anon) key is safe to commit. NEVER put the secret / service_role key here.
-window.CONFIG={url:"https://YOUR-PROJECT.supabase.co",key:"YOUR-PUBLISHABLE-KEY"};
+window.CONFIG={url:"https://comsmtcrsmnxusglxihs.supabase.co",key:"sb_publishable_czekut50eo4OIOgfE0nUDw_NmZTGxmf"};
