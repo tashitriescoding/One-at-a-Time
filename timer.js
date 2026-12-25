@@ -5,9 +5,9 @@
   var onPage=!!document.getElementById("timerPage"), s, audio, root, widget;
   function load(){
     var d={mode:"focus",len:{focus:25,short:5,long:15},left:1500,end:null,rounds:0,widget:false,x:1,y:1,min:false,clear:false};
-    try{s=Object.assign(d,JSON.parse(localStorage.getItem(KEY)));}catch(e){s=s||d;}
+    try{s=Object.assign(d,JSON.parse(STORE.area().getItem(KEY)));}catch(e){s=s||d;}
   }
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+  function save(){try{STORE.area().setItem(KEY,JSON.stringify(s));}catch(e){}}
   function left(){return s.end?Math.max(0,Math.ceil((s.end-Date.now())/1000)):s.left;}
   function setMode(m){s.mode=m;s.end=null;s.left=s.len[m]*60;}
   function setMinutes(m){if(s.end)return;s.len[s.mode]=m;s.left=m*60;save();paint();}
@@ -82,7 +82,7 @@
       document.getElementById("rounds").textContent=s.rounds+(s.rounds===1?" focus round":" focus rounds")+" finished";
       document.getElementById("float").textContent=s.widget?"Remove widget":"Add as widget";
       var t=null;
-      try{t=JSON.parse(localStorage.getItem(TASKS)).tasks.sort(function(a,b){return a.u-b.u||a.t-b.t;})[0];}catch(e){}
+      try{t=STORE.tasks().tasks.sort(function(a,b){return a.u-b.u||a.t-b.t;})[0];}catch(e){}
       document.getElementById("now").textContent=t?"Working on: "+t.s:"No task yet. Add one on the Tasks page.";
     }else{
       widget.hidden=!s.widget;
