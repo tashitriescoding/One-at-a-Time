@@ -18,9 +18,16 @@
     });
   }
   async function run(){
-    var db=CLOUD.db, u=await CLOUD.user(); if(!u) return false;
+    var db=CLOUD.db, u=await CLOUD.user(); if(!u||STORE.guest()) return false;
     if(!(await CLOUD.sync())) throw new Error("offline");
     var path=function(id){return u.id+"/"+id;}, store=db&&db.storage.from("files"), changed=false;
+    var LOOK="one-at-a-time:board", DIRTY="one-at-a-time:lookdirty";
+    var saved=ok(await db.from("files").select("meta").eq("id","_look"))[0], mine=get(LOOK,null), theirs=saved&&saved.meta.look;
+    if(get(DIRTY,0)&&mine){
+      var merged=Object.assign({},theirs,mine,{notes:Object.assign({},theirs&&theirs.notes,mine.notes)});
+      ok(await db.from("files").upsert({id:"_look",meta:{look:merged}},{onConflict:"user_id,id"}));
+      if(JSON.stringify(get(LOOK,null))===JSON.stringify(mine)){set(LOOK,merged);localStorage.removeItem(DIRTY);}
+    }else if(theirs) set(LOOK,theirs);
     var local=await idb("readonly",function(s){return s.getAll();});
     if(get(INIT,"")!==u.id){local.forEach(function(f){mark(f.id,"put");});set(INIT,u.id);}
     var out=get(OUT,{});
@@ -37,6 +44,7 @@
       }catch(e){console.warn("file not synced",id,e);}
     }
     var remote=await CLOUD.all(function(){return db.from("files").select("*").order("id");});
+    remote=remote.filter(function(r){return r.id!=="_look";});
     // files whose task was deleted for good are removed; finished tasks keep theirs so Restore works
     if(!CLOUD.pending()){
       var tasks=await CLOUD.all(function(){return db.from("tasks").select("id").order("id");});
