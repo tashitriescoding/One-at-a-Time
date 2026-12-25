@@ -39,24 +39,37 @@
     if(!rows.length) $("history").textContent="Finished tasks show up here.";
   }
   function creds(){return {email:$("email").value.trim(),password:$("pass").value};}
-  var here=location.origin+location.pathname;
+  var here=/^https?:/.test(location.protocol)?location.origin+location.pathname:CONFIG.site;
   $("login").onclick=act(async function(){ok(await db.auth.signInWithPassword(creds()));await show();});
-  $("signup").onclick=act(async function(){var c=creds();if(c.password.length<8) return say("Use at least 8 characters.");c.options={emailRedirectTo:here};var d=ok(await db.auth.signUp(c));if(d.session) await show();else say("Check your email to confirm your account.");});
-  $("forgot").onclick=act(async function(){ok(await db.auth.resetPasswordForEmail(creds().email,{redirectTo:here}));say("Check your email for a reset link.");});
+  $("signup").onclick=act(async function(){var c=creds();if(c.password.length<8) return say("Use at least 8 characters.");if(here) c.options={emailRedirectTo:here};var d=ok(await db.auth.signUp(c));if(d.session) await show();else say("Check your email to confirm your account.");});
+  $("forgot").onclick=act(async function(){if(!here) return say("Password reset needs the hosted app. See README.");ok(await db.auth.resetPasswordForEmail(creds().email,{redirectTo:here}));say("Check your email for a reset link.");});
   $("setpass").onclick=act(async function(){ok(await db.auth.updateUser({password:$("newpass").value}));$("recover").hidden=true;say("Password saved.");});
   $("newlist").onclick=act(async function(){var n=prompt("List name");if(n&&n.trim()){var l=ok(await db.from("lists").insert({name:n.trim().slice(0,60)}).select().single());await CLOUD.use(l.id);show();}});
   $("find").onchange=act(history);
   $("more").onclick=act(function(){limit+=20;return history();});
+  function every(table){return CLOUD.all(function(){return db.from(table).select("*").order("id");});}
+  function base64(blob){return new Promise(function(done){var r=new FileReader();r.onload=function(){done(r.result);};r.readAsDataURL(blob);});}
   $("export").onclick=act(async function(){
-    var data={lists:ok(await db.from("lists").select("*")),tasks:ok(await db.from("tasks").select("*"))};
+    say("Preparing your download…");
+    await FILES.sync();
+    var u=await CLOUD.user(), data={lists:await every("lists"),tasks:await every("tasks"),files:await every("files")};
+    for(var f of data.files){if(!f.meta.link) f.data=await base64(ok(await db.storage.from("files").download(u.id+"/"+f.id)));}
     var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="one-at-a-time.json";a.click();
+    say(FILES.pending()?"Downloaded, but some files on this device haven't synced and are missing.":"Downloaded.");
   });
   $("logout").onclick=act(async function(){
-    await CLOUD.sync();
-    if(CLOUD.pending()&&!confirm("Some changes haven't saved online. Sign out and lose them?")) return;
-    await db.auth.signOut();CLOUD.forget();location.reload();
+    say("Saving your changes…");
+    var saved=await CLOUD.sync();
+    try{await FILES.sync();}catch(e){saved=false;}
+    if((!saved||CLOUD.pending()||FILES.pending())&&!confirm("Some tasks or files haven't saved online. Sign out and lose them?")) return say("Still signed in.");
+    await db.auth.signOut();await CLOUD.forget();location.reload();
   });
-  $("remove").onclick=act(async function(){if(confirm("Permanently delete your account and all your tasks?")){ok(await db.rpc("delete_me"));await db.auth.signOut({scope:"local"});CLOUD.forget();location.reload();}});
+  $("remove").onclick=act(async function(){
+    if(!confirm("Permanently delete your account, tasks and files?")) return;
+    var u=await CLOUD.user(), paths=(await every("files")).map(function(f){return u.id+"/"+f.id;});
+    while(paths.length) ok(await db.storage.from("files").remove(paths.splice(0,100)));
+    ok(await db.rpc("delete_me"));await db.auth.signOut({scope:"local"});await CLOUD.forget();location.reload();
+  });
   db.auth.onAuthStateChange(function(e){if(e==="PASSWORD_RECOVERY") $("recover").hidden=false;});
   act(show)();
 })();
