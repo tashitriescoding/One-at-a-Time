@@ -26,8 +26,8 @@
     timer=setTimeout(function(){FILES.sync().then(function(changed){if(changed)render();}).catch(function(e){console.warn(e);});},800);
   }
   addEventListener("online",share); addEventListener("focus",share);
-  function toPng(file,cut){
-    if(file.type==="image/gif") return Promise.resolve(file);
+  function toPng(file,cut,forceGif){
+    if(file.type==="image/gif"&&!forceGif) return Promise.resolve(file);
     return createImageBitmap(file).then(function(img){
       var k=Math.min(1,800/Math.max(img.width,img.height));
       var w=Math.max(1,Math.round(img.width*k)), h=Math.max(1,Math.round(img.height*k));
@@ -57,14 +57,18 @@
     }
     g.putImageData(data,0,0);
   }
-  function addFiles(list,task){
+  function addFiles(list,task,opts){
     if(!db) return say("This browser is blocking file storage.");
+    opts=opts||{};
     var box=document.getElementById("cut"), cut=!box||box.checked;
+    var gifBox=document.getElementById("gifToPng");
     var picked=Array.from(list).filter(function(f){return task||f.type.indexOf("image/")===0;});
     Promise.all(picked.map(function(f,i){
-      return (task?Promise.resolve(f):toPng(f,cut)).then(function(blob){
+      var forceGif=f.type==="image/gif"&&(opts.forceGif!==undefined?opts.forceGif:!!(gifBox&&gifBox.checked));
+      return (task&&!forceGif?Promise.resolve(f):toPng(f,task?false:cut,forceGif)).then(function(blob){
         if(blob.size>10485760) return say("Files must be 10 MB or smaller.");
-        var name=blob===f?f.name:f.name.replace(/\.\w+$/,"")+".png";
+        var converted=blob!==f&&blob.type==="image/png";
+        var name=converted?f.name.replace(/\.\w+$/,"")+".png":f.name;
         return put({id:Date.now()+"-"+Math.random(),task:task,name:name,blob:blob,x:4+i*6,y:40+i*30,w:120,r:0});
       });
     })).then(render);
@@ -234,15 +238,31 @@
   addEventListener("work",refresh);
   wide.addEventListener("change",render);
 
+  function clipboardFiles(cd){
+    if(!cd) return [];
+    var direct=Array.from(cd.files||[]);
+    if(direct.length) return direct;
+    return Array.from(cd.items||[]).filter(function(item){return item.kind==="file";}).map(function(item,idx){
+      var f=item.getAsFile();
+      if(!f) return null;
+      var ext=(item.type.split("/")[1]||"png").replace("+xml","");
+      return f.name?f:new File([f],"pasted-"+Date.now()+"-"+(idx+1)+"."+ext,{type:f.type||item.type});
+    }).filter(Boolean);
+  }
+
   document.addEventListener("paste",function(e){
-    var files=Array.from(e.clipboardData.files);
+    if(e.target&&e.target.matches("input,textarea,[contenteditable]")) return;
+    var files=clipboardFiles(e.clipboardData);
     if(!files.length) return;
     e.preventDefault();
     var note=board.querySelector(".sticky:hover");
     if(!note&&!files.some(function(f){return f.type.indexOf("image/")===0;})){
       return say("To paste a file, hover over a note first.");
     }
-    addFiles(files,note?note.dataset.id:null);
+    var gifBox=document.getElementById("gifToPng");
+    var hasGif=files.some(function(f){return f.type==="image/gif";});
+    var forceGif=hasGif&&gifBox&&!gifBox.checked?confirm("Convert pasted GIF(s) to static PNG on the board? Cancel to keep GIF animation."):undefined;
+    addFiles(files,note?note.dataset.id:null,{forceGif:forceGif});
   });
 
   STORE.ready.then(function(){
