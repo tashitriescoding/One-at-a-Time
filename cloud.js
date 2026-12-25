@@ -4,15 +4,15 @@
   var raw=Storage.prototype.setItem, ls=localStorage, chain=Promise.resolve();
   function get(k,d){try{var v=JSON.parse(ls.getItem(k));return v===null?d:v;}catch(e){return d;}}
   function put(k,v){raw.call(ls,k,JSON.stringify(v));}
-  function row(t){return {id:String(t.id),list_id:get(LIST),title:t.s,notes:t.n||"",due:t.d||"",urgency:t.u,created:t.t};}
+  function row(t,list){return {id:String(t.id),list_id:list||get(LIST),title:t.s,notes:t.n||"",due:t.d||"",urgency:t.u,created:t.t};}
 
   Storage.prototype.setItem=function(k,v){
     var track=this===ls&&k===KEY&&get(OWNER)&&get(LIST), old=track?get(KEY,{tasks:[]}).tasks:null;
     raw.call(this,k,v);
     if(!track) return;
-    var now=JSON.parse(v).tasks, out=get(OUT,[]), before={};
+    var data=JSON.parse(v), now=data.tasks, out=get(OUT,[]), before={};
     old.forEach(function(t){before[t.id]=JSON.stringify(t);});
-    now.forEach(function(t){if(before[t.id]!==JSON.stringify(t)) out.push({row:row(t)});delete before[t.id];});
+    now.forEach(function(t){if(before[t.id]!==JSON.stringify(t)) out.push({row:row(t,data.list)});delete before[t.id];});
     Object.keys(before).forEach(function(id){out.push({done:id,at:new Date().toISOString()});});
     put(OUT,out); sync();
   };
@@ -26,6 +26,15 @@
   function ok(r){if(r.error) throw r.error;return r;}
   async function user(){return db?(await db.auth.getSession()).data.session?.user:null;}
 
+  async function all(query){
+    var rows=[], page;
+    do{page=ok(await query().range(rows.length,rows.length+999)).data;rows=rows.concat(page);}while(page.length);
+    return rows;
+  }
+  function wipeBoard(){
+    ["one-at-a-time:board","one-at-a-time:fileout","one-at-a-time:fileinit"].forEach(function(k){ls.removeItem(k);});
+    return new Promise(function(done){var r=indexedDB.deleteDatabase("one-at-a-time");r.onsuccess=r.onerror=done;});
+  }
   async function flush(){
     var out;
     while((out=get(OUT,[])).length){
@@ -39,28 +48,35 @@
   async function run(){
     var u=await user(); if(!u) return;
     var first=!get(OWNER), adopt=first?get(KEY,{tasks:[]}).tasks:[];
-    if(!first&&get(OWNER)!==u.id){ls.removeItem(KEY);ls.removeItem(OUT);ls.removeItem(LIST);}
+    if(!first&&get(OWNER)!==u.id){ls.removeItem(KEY);ls.removeItem(OUT);ls.removeItem(LIST);await wipeBoard();}
     var lists=ok(await db.from("lists").select("*").order("created_at")).data;
     if(!lists.length) lists=ok(await db.from("lists").insert({name:"My list"}).select()).data;
     if(!lists.some(function(l){return l.id===get(LIST);})) put(LIST,lists[0].id);
     put(OWNER,u.id);
     if(adopt.length) put(OUT,adopt.map(function(t){return {row:row(t)};}));
     await flush();
-    var tasks=ok(await db.from("tasks").select("*").eq("list_id",get(LIST)).is("completed_at",null)).data;
-    var done=ok(await db.from("tasks").select("id",{count:"exact",head:true}).eq("list_id",get(LIST)).not("completed_at","is",null)).count;
+    var id=get(LIST);
+    var tasks=await all(function(){return db.from("tasks").select("*").eq("list_id",id).is("completed_at",null).order("id");});
+    var done=ok(await db.from("tasks").select("id",{count:"exact",head:true}).eq("list_id",id).not("completed_at","is",null)).count;
     if(get(OUT,[]).length) return flush();
-    var v=JSON.stringify({done:done,tasks:tasks.map(function(t){return {id:Number(t.id),s:t.title,n:t.notes,d:t.due,u:t.urgency,t:t.created};})});
+    var v=JSON.stringify({list:id,done:done,tasks:tasks.map(function(t){return {id:Number(t.id),s:t.title,n:t.notes,d:t.due,u:t.urgency,t:t.created};})});
     if(v!==ls.getItem(KEY)){raw.call(ls,KEY,v);window.dispatchEvent(new StorageEvent("storage",{key:KEY,newValue:v}));}
   }
   function sync(){
-    chain=chain.then(run).then(function(){label.nodeValue="Account";},function(e){console.warn(e);label.nodeValue="Not synced";});
+    chain=chain.then(run).then(function(){label.nodeValue="Account";return true;},function(e){console.warn(e);label.nodeValue="Not synced";return false;});
     return chain;
   }
   window.CLOUD={db:db,sync:sync,user:user,
     list:function(){return get(LIST);},
-    use:async function(id){await sync();put(LIST,id);await sync();},
+    use:async function(id){
+      var no="Couldn't switch lists. Check your connection and try again.", old=get(LIST);
+      if(!(await sync())||get(OUT,[]).length) throw new Error(no);
+      put(LIST,id);
+      if(!(await sync())){put(LIST,old);throw new Error(no);}
+    },
+    all:all,
     pending:function(){return get(OUT,[]).length;},
-    forget:function(){[KEY,OUT,LIST,OWNER].forEach(function(k){ls.removeItem(k);});}
+    forget:function(){[KEY,OUT,LIST,OWNER].forEach(function(k){ls.removeItem(k);});return wipeBoard();}
   };
   // round icon with the app's blob peeking in; hover fills the blob yellow
   if(!/account/.test(location.pathname)){
