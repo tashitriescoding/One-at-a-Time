@@ -19,7 +19,11 @@
 
   var link=document.createElement("a"); link.className="btn2"; link.href="account.html";
   var label=document.createTextNode("Account"); link.append(label);
-  if(!/account/.test(location.pathname)) {var nav=document.querySelector(".nav"); if(nav) nav.prepend(link); else document.querySelector(".head").append(link);}
+  if(!/account/.test(location.pathname)) {var nav=document.querySelector(".nav"); if(nav){nav.prepend(link);
+    // the done count is a status, not a button: keep it beside the app name
+    var chip=document.getElementById("doneChip"); document.querySelector(".logo").after(chip);
+    chip.style.marginLeft="12px"; nav.style.marginLeft="auto";
+  } else document.querySelector(".head").append(link);}
 
   var ready=window.CONFIG&&!/YOUR-/.test(CONFIG.url)&&window.supabase;
   var db=ready?supabase.createClient(CONFIG.url,CONFIG.key):null;
@@ -65,7 +69,7 @@
   // doodle pointing at Account while nobody is signed in
   if(db&&document.querySelector(".nav")){
     var css=document.createElement("style");
-    css.textContent=".doodle{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;font-weight:700;color:var(--ink2);pointer-events:none}.doodle svg{width:34px;height:20px;fill:none;stroke:var(--ink2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}@media (max-width:759px){.doodle{display:none}.hinting .nav>a[href='account.html']{background:var(--yellow);border-color:transparent}}";
+    css.textContent=".doodle{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;font-weight:700;color:var(--ink2);pointer-events:none}.doodle svg{width:34px;height:20px;fill:none;stroke:var(--ink2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.hinting .nav>a[href='account.html']{background:var(--ink);border-color:var(--ink);color:#fff}@media (max-width:759px){.doodle{display:none}.head{flex-wrap:wrap;row-gap:10px}}";
     document.head.append(css);
     var doodle=document.createElement("div");
     doodle.className="doodle"; doodle.hidden=true;
