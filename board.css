@@ -88,3 +88,9 @@ label:focus-within{outline:2px solid var(--ink);outline-offset:3px}
   .sticker{margin-bottom:24px}
   .sticker .bar{opacity:1}
 }
+
+/* laptop screens: the whole pegboard fits without scrolling */
+@media (min-width:900px){
+  main.wide{padding-bottom:12px}
+  #board{min-height:calc(100vh - 92px)}
+}
