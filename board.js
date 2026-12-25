@@ -105,7 +105,6 @@
       el("h2",{textContent:t.s}), t.d&&el("span",{className:"due",textContent:"Due "+t.d}), t.n&&el("p",{textContent:t.n}),
       el("div",{className:"files"},files.map(fileChip)),
       el("label",{className:"attach"},["Attach file",input]),
-      top&&el("button",{className:"btn2 peel",type:"button",textContent:"Peel off (done)",onclick:function(){peel(node,t.id,files);}}),
       det
     ]);
     node.dataset.id=t.id;
@@ -113,8 +112,33 @@
     node.style.setProperty("--r",look.tidy?"0deg":((Math.floor(t.t/7)%5)-2)+"deg");
     node.ondragover=function(e){e.preventDefault();};
     node.ondrop=function(e){e.preventDefault();addFiles(e.dataTransfer.files,String(t.id));};
+    if(top) addCorner(node,t.id,files);
     movable(node,l,save);
     return node;
+  }
+  // drag the corner of the top note to peel it off; Enter or Space works from the keyboard
+  function addCorner(node,id,files){
+    var b=el("button",{className:"peel",type:"button",ariaLabel:"Peel off when done"});
+    var sx,sy,pulled=0,holding=false;
+    function reset(){holding=false;node.classList.remove("pulling");node.style.removeProperty("--p");}
+    b.onpointerdown=function(e){
+      if(e.button) return;
+      e.preventDefault(); holding=true; pulled=0; sx=e.clientX; sy=e.clientY;
+      b.setPointerCapture(e.pointerId); node.classList.add("pulling");
+    };
+    b.onpointermove=function(e){
+      if(!holding) return;
+      pulled=Math.max(0,((sx-e.clientX)+(sy-e.clientY))*0.8);
+      node.style.setProperty("--p",Math.min(34+pulled,node.offsetWidth)+"px");
+    };
+    b.onpointerup=function(){
+      if(!holding) return;
+      if(pulled>90){holding=false;peel(node,id,files);} else reset();
+    };
+    b.onpointercancel=reset;
+    b.onclick=function(e){if(e.detail===0) peel(node,id,files);};
+    node.classList.add("top");
+    node.append(el("span",{className:"hint",textContent:"Peel off when done"}),b);
   }
   function peel(node,id,files){
     node.classList.add("peeling");
