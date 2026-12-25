@@ -6,15 +6,11 @@
   function load(){
     var d={mode:"focus",len:{focus:25,short:5,long:15},left:1500,end:null,rounds:0,widget:false,x:1,y:1,min:false,clear:false};
     try{s=Object.assign(d,JSON.parse(localStorage.getItem(KEY)));}catch(e){s=s||d;}
-    // focus is always 25 minutes and a short break 5; only the long break can be 15 to 30
-    var len={focus:25,short:5,long:Math.max(15,Math.min(30,+(s.len&&s.len.long)||15))};
-    if(!s.len||s.len[s.mode]!==len[s.mode]){s.end=null;s.left=len[s.mode]*60;}
-    s.len=len;
   }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
   function left(){return s.end?Math.max(0,Math.ceil((s.end-Date.now())/1000)):s.left;}
   function setMode(m){s.mode=m;s.end=null;s.left=s.len[m]*60;}
-  function setMinutes(m){if(s.end||s.mode!=="long")return;m=Math.max(15,Math.min(30,m));s.len.long=m;s.left=m*60;save();paint();}
+  function setMinutes(m){if(s.end)return;s.len[s.mode]=m;s.left=m*60;save();paint();}
   function toggle(){
     load();
     if(s.end){s.left=left();s.end=null;}
@@ -81,10 +77,7 @@
       document.title=(s.end?time+" · ":"")+"Timer · One at a time";
       var d=root.querySelector(".dial");
       d.setAttribute("aria-valuenow",Math.ceil(min));
-      d.classList.toggle("locked",!!s.end||s.mode!=="long");
-      d.setAttribute("aria-valuemin",s.mode==="long"?15:s.len[s.mode]);
-      d.setAttribute("aria-valuemax",s.mode==="long"?30:s.len[s.mode]);
-      d.setAttribute("aria-disabled",s.mode!=="long");
+      d.classList.toggle("locked",!!s.end);
       document.querySelectorAll("[data-mode-btn]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.modeBtn===s.mode);b.querySelector("small").textContent=s.len[b.dataset.modeBtn]+" min";});
       document.getElementById("rounds").textContent=s.rounds+(s.rounds===1?" focus round":" focus rounds")+" finished";
       document.getElementById("float").textContent=s.widget?"Remove widget":"Add as widget";
@@ -134,11 +127,11 @@
       if(last>45&&m<15) m=60; else if(last!==null&&last<15&&m>45) m=1;
       last=m; setMinutes(m);
     }
-    d.onpointerdown=function(e){if(s.end||s.mode!=="long"||e.button)return;last=null;d.setPointerCapture(e.pointerId);from(e);d.onpointermove=from;};
+    d.onpointerdown=function(e){if(s.end||e.button)return;last=null;d.setPointerCapture(e.pointerId);from(e);d.onpointermove=from;};
     d.onpointerup=d.onpointercancel=function(){d.onpointermove=null;};
     d.onkeydown=function(e){
       var step={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key]; if(!step) return;
-      e.preventDefault(); setMinutes(Math.ceil(left()/60)+step);
+      e.preventDefault(); setMinutes(Math.max(1,Math.min(60,Math.ceil(left()/60)+step)));
     };
   }
 
