@@ -2,11 +2,9 @@
 .moon{position:fixed;z-index:31;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:48px;height:48px;padding:6px;border-radius:50%;border:1.5px solid var(--line);background:#fff;cursor:pointer;box-shadow:0 6px 16px #0000001f;transition:transform .2s}
 .moon:hover{transform:rotate(-12deg)}
 .moon:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.moon svg{display:block;width:100%;height:100%}
-.moon .shape{fill:var(--yellow)}.moon .awake{fill:#221f29}
-.moon .asleep{fill:none;stroke:#221f29;stroke-width:1.6;stroke-linecap:round;display:none}
-.moon .star{fill:#C9B5F5}
-.moon[aria-pressed=true] .awake{display:none}.moon[aria-pressed=true] .asleep{display:inline}
+.moon svg{display:block;width:100%;height:100%;fill:var(--ink)}
+.moon .line{fill:none;stroke:var(--ink);stroke-width:17;stroke-linecap:round}
+.moon .night,.moon[aria-pressed=true] .sun{display:none}.moon[aria-pressed=true] .night{display:block}
 main{padding-bottom:80px}
 
 /* dark: soft plum, with the same pastels */
