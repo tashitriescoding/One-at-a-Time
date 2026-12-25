@@ -106,5 +106,11 @@
     }
     save(); resetForm(); render();
   });
+  window.addEventListener("storage",function(e){
+    if(e.key!==KEY) return;
+    try{state=JSON.parse(e.newValue)||{tasks:[],done:0};}catch(x){return;}
+    if(editing!==null&&!state.tasks.some(function(t){return t.id===editing;})) resetForm();
+    render();
+  });
   render();
 })();
