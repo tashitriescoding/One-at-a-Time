@@ -42,3 +42,19 @@ main{padding-bottom:80px}
 .sfx .mute,.sfx[aria-pressed=false] .waves{display:none}
 .sfx[aria-pressed=false] .mute{display:block}
 [data-theme=dark] .sfx{background:var(--cream)}
+
+
+/* loading veil: loyal to the blob mascot and pastel tokens */
+.loader{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:color-mix(in srgb,var(--page) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
+.loader.on{opacity:1;visibility:visible}
+.loader-card{display:grid;justify-items:center;gap:10px;padding:28px 34px;border-radius:28px;background:var(--card);border:1.5px solid var(--line);box-shadow:0 14px 34px #00000018}
+.loader .blob{width:104px;height:104px;animation:loader-hop 1.6s ease-in-out infinite}
+.loader .front{animation:loader-hue 3.6s ease-in-out infinite}
+.loader-msg{margin:0;font-size:15px;font-weight:700;color:var(--ink)}
+.loader-sub{margin:0;font-size:12px;color:var(--ink3)}
+.loader-dots::after{content:"";display:inline-block;width:1.4em;text-align:left;animation:loader-dots 1.2s steps(4,end) infinite}
+@keyframes loader-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes loader-hue{0%,100%{fill:var(--yellow)}25%{fill:var(--pink)}50%{fill:var(--mint)}75%{fill:var(--blue)}}
+@keyframes loader-dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+:root[data-theme=dark] .loader-card{box-shadow:0 16px 40px #00000052}
+@media (prefers-reduced-motion:reduce){.loader .blob,.loader .front,.loader-dots::after{animation:none}}
