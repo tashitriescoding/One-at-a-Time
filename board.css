@@ -55,11 +55,12 @@ label:focus-within{outline:2px solid var(--ink);outline-offset:3px}
 .peel:active{cursor:grabbing}
 .peel:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
 .hint{position:absolute;right:8px;bottom:calc(var(--p) + 4px);background:#fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;opacity:0;pointer-events:none}
-.sticky.top:hover .hint,.hint:has(+.peel:focus-visible){opacity:1}
+.hint:has(+.peel:hover),.hint:has(+.peel:focus-visible){opacity:1}
 .sticky.top.pulling .hint{opacity:0}
 .sticky.peeling{animation:peel .6s ease-in forwards;transform-origin:top right}
 @keyframes peel{35%{transform:rotate(6deg) skew(-6deg)}to{transform:translate(40px,120px) rotate(24deg) scale(.8);opacity:0}}
 @media (hover:none){.hint{opacity:1}}
+.sticky:has(.add:hover,.add:focus-within,.add.open) .hint{opacity:0}
 
 /* stickers */
 .sticker img{display:block;width:var(--w,120px);pointer-events:none}
