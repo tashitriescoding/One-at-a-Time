@@ -18,6 +18,15 @@
     btn.onclick=function(){var t=root.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem(KEY,t);}catch(e){}apply(t);};
     document.body.append(btn); apply(root.dataset.theme);
   });
+  // the logo and title in every page header
+  addEventListener("DOMContentLoaded",function(){
+    document.querySelectorAll(".logo").forEach(function(el){
+      el.innerHTML='<svg class="blob" viewBox="0 0 140 140" aria-hidden="true">'+
+        '<path d="M68 8c32-6 60 14 58 44s-20 42-46 50S20 108 12 76 36 14 68 8z" fill="#fff"/>'+
+        '<path class="front" d="M84 56c28-4 50 14 46 42s-30 40-56 34-34-22-28-44 18-28 38-32z" fill="#FFE59A"/>'+
+        '<ellipse class="eye" cx="60" cy="52" rx="4" ry="5.5" fill="#111"/><ellipse class="eye" cx="80" cy="52" rx="4" ry="5.5" fill="#111"/></svg>One at a time';
+    });
+  });
   system.addEventListener("change",function(){apply();});
   addEventListener("storage",function(e){if(e.key===KEY)apply();});
 })();
