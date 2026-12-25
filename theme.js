@@ -12,9 +12,12 @@
   addEventListener("DOMContentLoaded",function(){
     btn=document.createElement("button");
     btn.type="button"; btn.className="moon"; btn.setAttribute("aria-label","Dark mode");
-    btn.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path class="shape" d="M24 4a17 17 0 1 0 12 24A14 14 0 0 1 24 4z"/>'+
-      '<g class="awake"><ellipse cx="12" cy="21" rx="1.7" ry="2.4"/><ellipse cx="20" cy="24" rx="1.7" ry="2.4"/></g>'+
-      '<path class="asleep" d="M10 21q2 2 4 0M18 25q2 2 4 0"/><circle class="star" cx="31" cy="11" r="2"/><circle class="star" cx="35" cy="19" r="1.2"/></svg>';
+    btn.innerHTML=
+      // sun in light mode, moon and sparkles in dark mode
+      '<svg class="sun" viewBox="110 110 280 280" aria-hidden="true"><circle cx="250" cy="250" r="51"/>'+
+        '<path class="line" d="M250 131v42M250 327v42M131 250h42M327 250h42M166 166l30 30M304 304l30 30M334 166l-30 30M196 304l-30 30"/></svg>'+
+      '<svg class="night" viewBox="110 110 280 280" aria-hidden="true"><path d="M208 151.5A116 116 0 1 0 349.5 292C352 285 347 280 340 282C332 284 324 284 315 284A98 98 0 0 1 217 186C217 177 218 169 219.5 162C221 155 215 149.5 208 151.5Z"/>'+
+        '<path class="line" d="M281 131v41M260 152h42M340 182v59M311 211h59"/></svg>';
     btn.onclick=function(){var t=root.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem(KEY,t);}catch(e){}apply(t);};
     document.body.append(btn); apply(root.dataset.theme);
   });
