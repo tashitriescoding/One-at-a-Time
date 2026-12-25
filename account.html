@@ -12,6 +12,8 @@ main.wide{max-width:640px;gap:14px}
 .acct-status{margin:0 4px;font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px;min-height:20px}
 .acct-status:empty{display:none}
 .acct-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint);flex:none}
+.acct-status.err{color:var(--over)}
+.acct-status.err::before{background:var(--over)}
 .acct-card{padding:20px 22px;border:1.5px solid var(--line);box-shadow:0 6px 18px #0000000a}
 .acct-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .acct-title{margin:0;font-size:15px;font-weight:700}
@@ -20,6 +22,7 @@ main.wide{max-width:640px;gap:14px}
 .line{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .line:first-child{border-top:0;padding-top:2px}
 .line span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+.line .btn,.line .btn2{padding:6px 16px;font-size:14px;line-height:1.4;min-height:36px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .acct-card .acts{margin-top:12px}
 .acct-foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:16px 20px;border:1.5px solid var(--line)}
