@@ -2,11 +2,14 @@
   var KEY="one-at-a-time:v1", LOOK="one-at-a-time:board", COLORS=["#FFB5C1","#FFE59A","#A9D3FF"], SWATCH=COLORS.concat("#B7E1D1","#E4D4FF","#FBF9F6");
   var board=document.getElementById("board"), msg=document.getElementById("msg"), db, urls=[], run=0;
   var wide=matchMedia("(min-width:760px)");
-  function read(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
-  function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){say("Couldn't save. Browser storage is full or blocked.");return false;}}
+  function read(k){return STORE.get(k);}
+  function write(k,v){try{STORE.set(k,v);return true;}catch(e){say("Couldn't save. Browser storage is full or blocked.");return false;}}
   var look=read(LOOK)||{}; look.notes=look.notes||{};
   function say(s){msg.textContent=s;}
-  function save(){write(LOOK,look);}
+  function save(){
+    if(JSON.stringify(read(LOOK))===JSON.stringify(look)) return;
+    if(write(LOOK,look)&&!STORE.guest()){localStorage.setItem("one-at-a-time:lookdirty","1");share();}
+  }
   function sorted(s){return s.tasks.slice().sort(function(a,b){return a.u-b.u||a.t-b.t;});}
   function el(tag,props,kids){var e=Object.assign(document.createElement(tag),props||{});(kids||[]).forEach(function(k){if(k)e.append(k);});return e;}
   function store(mode,fn){
@@ -15,8 +18,8 @@
       tx.oncomplete=function(){ok(req.result);}; tx.onerror=tx.onabort=function(){say("Couldn't save that file. It may be too large.");no(tx.error);};
     });
   }
-  function put(f){return store("readwrite",function(s){return s.put(f);}).then(function(){FILES.mark(f.id,"put");share();});}
-  function drop(id){return store("readwrite",function(s){return s.delete(id);}).then(function(){FILES.mark(id,"del");share();});}
+  function put(f){return store("readwrite",function(s){return s.put(f);}).then(function(){if(!STORE.guest()){FILES.mark(f.id,"put");share();}});}
+  function drop(id){return store("readwrite",function(s){return s.delete(id);}).then(function(){if(!STORE.guest()){FILES.mark(id,"del");share();}});}
   var timer;
   function share(){
     clearTimeout(timer);
@@ -58,6 +61,7 @@
     if(!db) return say("This browser is blocking file storage.");
     var box=document.getElementById("cut"), cut=!box||box.checked;
     var picked=Array.from(list).filter(function(f){return task||f.type.indexOf("image/")===0;});
+    if(picked.some(function(f){return f.size>10485760;})){say("Files must be 10 MB or smaller.");picked=picked.filter(function(f){return f.size<=10485760;});}
     Promise.all(picked.map(function(f,i){
       return (task?Promise.resolve(f):toPng(f,cut)).then(function(blob){
         var name=blob===f?f.name:f.name.replace(/\.\w+$/,"")+".png";
@@ -127,7 +131,7 @@
     opts.append(pick,fix);
     var det=el("details",{open:open.has(String(t.id))},[el("summary",{textContent:"Style"}),opts]);
     var node=el("article",{className:"pin sticky "+(l.f||"tack")},[
-      el("h2",{textContent:t.s}), t.d&&el("span",{className:"due",textContent:"Due "+t.d}), t.n&&el("p",{textContent:t.n}),
+      el("h2",{textContent:t.s}), t.d&&el("span",{className:"due",textContent:"Due "+new Date(t.d+"T00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})}), t.n&&el("p",{textContent:t.n}),
       el("div",{className:"files"},files.map(fileChip)),
       addMenu(t.id,input),
       det
@@ -169,10 +173,9 @@
     node.classList.add("peeling");
     node.querySelector(".peel").disabled=true;
     setTimeout(function(){
-      var s=read(KEY), cur=s&&sorted(s)[0];
+      var s=STORE.tasks(), cur=sorted(s)[0];
       if(!cur||cur.id!==id) return render();
-      s.tasks=s.tasks.filter(function(t){return t.id!==id;}); s.done=(s.done||0)+1;
-      if(!write(KEY,s)) return render();
+      if(!STORE.complete(id)) return render();
       delete look.notes[id]; save();
       render();
     },600);
@@ -194,6 +197,7 @@
     var mine=++run;
     (db?store("readonly",function(s){return s.getAll();}):Promise.resolve([])).then(function(files){
       if(mine!==run) return;
+      look=read(LOOK)||{}; look.notes=look.notes||{}; size.value=look.size||220; theme();
       var s=read(KEY), tasks=s&&s.tasks?sorted(s):[];
       var open=new Set(Array.from(board.querySelectorAll("details[open]"),function(d){return d.closest("article").dataset.id;}));
       urls.forEach(URL.revokeObjectURL); urls=[];
@@ -225,7 +229,9 @@
   add.onchange=function(){addFiles(add.files,null);add.value="";};
   board.ondragover=function(e){e.preventDefault();};
   board.ondrop=function(e){e.preventDefault();if(!e.target.closest(".sticky"))addFiles(e.dataTransfer.files,null);};
-  window.addEventListener("storage",function(e){if(e.key===KEY)render();});
+  function refresh(){if(db&&db.name!==STORE.dbName()) return location.reload();if(!board.querySelector(".drag,.pulling,.add.open"))render();}
+  addEventListener("storage",function(e){if(e.key===KEY||e.key===LOOK)refresh();});
+  addEventListener("work",refresh);
   wide.addEventListener("change",render);
 
   document.addEventListener("paste",function(e){
@@ -239,8 +245,10 @@
     addFiles(files,note?note.dataset.id:null);
   });
 
-  var req=indexedDB.open("one-at-a-time",1);
+  STORE.ready.then(function(){
+  var req=indexedDB.open(STORE.dbName(),1);
   req.onupgradeneeded=function(){req.result.createObjectStore("files",{keyPath:"id"});};
   req.onsuccess=function(){db=req.result;db.onversionchange=function(){db.close();location.reload();};render();share();};
   req.onerror=function(){say("File storage is blocked, so attachments and stickers are off.");render();};
+  });
 })();
