@@ -32,7 +32,6 @@
   var text=document.getElementById("text"), desc=document.getElementById("desc"), due=document.getElementById("due");
   var addBtn=document.getElementById("addBtn"), addLbl=document.getElementById("addLbl"), form=document.getElementById("form");
   var levels=document.getElementById("levels"), cancel=document.getElementById("cancel"), editNote=document.getElementById("editNote");
-  document.getElementById("logo").innerHTML=blob("#FFE59A")+'One at a time';
   queue.addEventListener("toggle",function(){queueOpen=queue.open;});
 
   function render(){
