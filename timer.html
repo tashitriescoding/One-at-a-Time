@@ -11,13 +11,13 @@
 <script src="theme.js"></script>
 </head>
 <body>
-<main class="wide" style="display:block;max-width:560px">
-  <header class="card head" style="margin-bottom:14px"><b>Timer</b><a class="btn2" href="index.html">Back to tasks</a></header>
+<main class="wide timer">
+  <header class="card head"><a class="logo" href="index.html"></a><a class="btn2" href="index.html">Back to tasks</a></header>
   <section class="card" id="timerPage">
     <div class="modes" role="group" aria-label="Timer type">
-      <button type="button" class="btn2" data-mode-btn="focus">Focus</button>
-      <button type="button" class="btn2" data-mode-btn="short">Short break</button>
-      <button type="button" class="btn2" data-mode-btn="long">Long break</button>
+      <button type="button" class="btn2" data-mode-btn="focus">Focus<small></small></button>
+      <button type="button" class="btn2" data-mode-btn="short">Short break<small></small></button>
+      <button type="button" class="btn2" data-mode-btn="long">Long break<small></small></button>
     </div>
     <div id="slot"></div>
     <p id="now"></p>
