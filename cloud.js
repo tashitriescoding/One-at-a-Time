@@ -17,7 +17,8 @@
     put(OUT,out); sync();
   };
 
-  var link=document.createElement("a"); link.className="btn2"; link.href="account.html"; link.textContent="Account";
+  var link=document.createElement("a"); link.className="btn2"; link.href="account.html";
+  var label=document.createTextNode("Account"); link.append(label);
   if(!/account/.test(location.pathname)) (document.querySelector(".nav")||document.querySelector(".head")).append(link);
 
   var ready=window.CONFIG&&!/YOUR-/.test(CONFIG.url)&&window.supabase;
@@ -52,7 +53,7 @@
     if(v!==ls.getItem(KEY)){raw.call(ls,KEY,v);window.dispatchEvent(new StorageEvent("storage",{key:KEY,newValue:v}));}
   }
   function sync(){
-    chain=chain.then(run).then(function(){link.textContent="Account";},function(e){console.warn(e);link.textContent="Not synced";});
+    chain=chain.then(run).then(function(){label.nodeValue="Account";},function(e){console.warn(e);label.nodeValue="Not synced";});
     return chain;
   }
   window.CLOUD={db:db,sync:sync,user:user,
