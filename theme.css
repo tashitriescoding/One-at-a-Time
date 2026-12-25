@@ -31,3 +31,14 @@ main{padding-bottom:80px}
 [data-theme=dark] .sticky :is(.x,select,input){color:var(--ink)}
 [data-theme=dark] .sticky .menu input{background:#fff}
 [data-theme=dark] .sticky.tack::before{background:#6F6785}
+
+/* sound effects switch, beside the dark mode button */
+.sfx{position:fixed;z-index:31;left:70px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:48px;height:48px;padding:8px;border-radius:50%;border:1.5px solid var(--line);background:#fff;cursor:pointer;box-shadow:0 6px 16px #0000001f;transition:transform .2s}
+.sfx:hover{transform:scale(1.08)}
+.sfx:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.sfx svg{display:block;width:100%;height:100%}
+.sfx .horn{fill:var(--ink);stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
+.sfx .waves,.sfx .mute{fill:none;stroke:var(--ink);stroke-width:2.8;stroke-linecap:round}
+.sfx .mute,.sfx[aria-pressed=false] .waves{display:none}
+.sfx[aria-pressed=false] .mute{display:block}
+[data-theme=dark] .sfx{background:var(--cream)}
