@@ -80,10 +80,29 @@
     board.style.height=h+"px";
   }
 
+  // plus button: choose a file, or type a link
+  function addMenu(id,input){
+    var field=el("input",{type:"text",placeholder:"Paste a link, press Enter",ariaLabel:"Link address",hidden:true});
+    var plus=el("button",{className:"plus",type:"button",textContent:"+",ariaLabel:"Add a file or link"});
+    var link=el("button",{type:"button",textContent:"Link",onclick:function(){field.hidden=false;field.focus();}});
+    var box=el("div",{className:"add"},[plus,el("div",{className:"menu"},[el("label",{className:"attach"},["File",input]),link,field])]);
+    plus.onclick=function(){box.classList.toggle("open");};
+    field.onkeydown=function(e){
+      if(e.key!=="Enter") return;
+      var v=field.value.trim(), u;
+      if(!v) return;
+      try{u=new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v)?v:"https://"+v);}catch(x){return say("That link doesn't look right.");}
+      if(u.protocol!=="http:"&&u.protocol!=="https:") return say("Links need to start with http or https.");
+      if(!db) return say("This browser is blocking storage.");
+      put({id:Date.now()+"-"+Math.random(),task:String(id),name:u.hostname.replace(/^www\./,""),link:u.href}).then(render);
+    };
+    return box;
+  }
+
   function fileChip(f){
-    var u=url(f.blob), img=f.blob.type.indexOf("image/")===0;
+    var u=f.link||url(f.blob), img=!f.link&&f.blob.type.indexOf("image/")===0;
     return el("span",{className:"file"},[
-      el("a",{href:u,download:f.name,title:"Download "+f.name},[img?el("img",{src:u,alt:f.name}):f.name]),
+      el("a",f.link?{href:u,target:"_blank",rel:"noopener noreferrer",title:u}:{href:u,download:f.name,title:"Download "+f.name},[img?el("img",{src:u,alt:f.name}):f.name]),
       el("button",{className:"x",type:"button",textContent:"×",ariaLabel:"Remove "+f.name,onclick:function(){drop(f.id).then(render);}})
     ]);
   }
@@ -104,7 +123,7 @@
     var node=el("article",{className:"pin sticky "+(l.f||"tack")},[
       el("h2",{textContent:t.s}), t.d&&el("span",{className:"due",textContent:"Due "+t.d}), t.n&&el("p",{textContent:t.n}),
       el("div",{className:"files"},files.map(fileChip)),
-      el("label",{className:"attach"},["Attach file",input]),
+      addMenu(t.id,input),
       det
     ]);
     node.dataset.id=t.id;
