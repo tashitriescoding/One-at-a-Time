@@ -61,9 +61,9 @@
     if(!db) return say("This browser is blocking file storage.");
     var box=document.getElementById("cut"), cut=!box||box.checked;
     var picked=Array.from(list).filter(function(f){return task||f.type.indexOf("image/")===0;});
-    if(picked.some(function(f){return f.size>10485760;})){say("Files must be 10 MB or smaller.");picked=picked.filter(function(f){return f.size<=10485760;});}
     Promise.all(picked.map(function(f,i){
       return (task?Promise.resolve(f):toPng(f,cut)).then(function(blob){
+        if(blob.size>10485760) return say("Files must be 10 MB or smaller.");
         var name=blob===f?f.name:f.name.replace(/\.\w+$/,"")+".png";
         return put({id:Date.now()+"-"+Math.random(),task:task,name:name,blob:blob,x:4+i*6,y:40+i*30,w:120,r:0});
       });
