@@ -8,9 +8,28 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="timer.css">
 <style>
-main.wide{max-width:560px}.card input{width:100%;margin-bottom:10px}
-.line{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.line span{flex:1;min-width:0;overflow-wrap:anywhere}
-.acts{display:flex;gap:8px;flex-wrap:wrap}
+main.wide{max-width:640px;gap:14px}
+.acct-status{margin:0 4px;font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px;min-height:20px}
+.acct-status:empty{display:none}
+.acct-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint);flex:none}
+.acct-card{padding:20px 22px;border:1.5px solid var(--line);box-shadow:0 6px 18px #0000000a}
+.acct-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.acct-title{margin:0;font-size:15px;font-weight:700}
+.acct-card input{width:100%;margin-bottom:10px}
+.acct-card input:last-child{margin-bottom:0}
+.line{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.line:first-child{border-top:0;padding-top:2px}
+.line span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acct-card .acts{margin-top:12px}
+.acct-foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:16px 20px;border:1.5px solid var(--line)}
+.acct-foot .acts{margin-top:0}
+.danger{color:var(--over);border-color:#e5b8c2}
+.danger:hover{border-color:var(--over);background:#fff5f7}
+#more{margin-top:12px}
+.empty-msg{margin:6px 0 0;color:var(--ink3);font-size:14px}
+:root[data-theme=dark] .acct-card,:root[data-theme=dark] .acct-foot{box-shadow:0 8px 22px #0000002b}
+:root[data-theme=dark] .danger:hover{background:#3a222c}
 </style>
 <link rel="stylesheet" href="theme.css">
 <script src="theme.js"></script>
@@ -18,17 +37,43 @@ main.wide{max-width:560px}.card input{width:100%;margin-bottom:10px}
 <body>
 <main class="wide">
   <header class="card head"><a class="logo" href="index.html"></a><a class="btn2" href="index.html">Back to tasks</a></header>
-  <p class="note" id="msg" role="status"></p>
-  <section class="card" id="out" hidden>
+  <p class="acct-status" id="msg" role="status"></p>
+  <section class="card acct-card" id="out" hidden>
+    <h2 class="acct-title">Sign in to sync</h2>
     <input type="email" id="email" class="field" placeholder="Email" autocomplete="email">
     <input type="password" id="pass" placeholder="Password (8 characters or more)" autocomplete="current-password">
-    <div class="acts"><button class="btn2" id="login">Sign in</button><button class="btn2" id="signup">Create account</button><button class="btn2" id="forgot">Reset password</button></div>
+    <div class="acts">
+      <button class="btn" id="login">Sign in</button>
+      <button class="btn2" id="signup">Create account</button>
+      <button class="btn2" id="forgot">Reset password</button>
+    </div>
   </section>
-  <section class="card" id="recover" hidden><input type="password" id="newpass" placeholder="New password"><button class="btn2" id="setpass">Save password</button></section>
-  <div id="in" hidden>
-    <section class="card"><b>Lists</b><div id="lists"></div><div class="acts"><button class="btn2" id="newlist">New list</button></div></section>
-    <section class="card"><b>Done</b><input type="search" id="find" placeholder="Search finished tasks"><div id="history"></div><button class="btn2" id="more">Show more</button></section>
-    <section class="card acts"><button class="btn2" id="export">Download my data</button><button class="btn2" id="logout">Sign out</button><button class="btn2" id="remove">Delete account</button></section>
+  <section class="card acct-card" id="recover" hidden>
+    <h2 class="acct-title">Set a new password</h2>
+    <input type="password" id="newpass" placeholder="New password">
+    <div class="acts"><button class="btn2" id="setpass">Save password</button></div>
+  </section>
+  <div id="in" hidden style="display:grid;gap:14px">
+    <section class="card acct-card">
+      <div class="acct-top">
+        <h2 class="acct-title">Lists</h2>
+        <button class="btn2" id="newlist">New list</button>
+      </div>
+      <div id="lists"></div>
+    </section>
+    <section class="card acct-card">
+      <div class="acct-top"><h2 class="acct-title">Done</h2></div>
+      <input type="search" id="find" placeholder="Search finished tasks">
+      <div id="history"></div>
+      <button class="btn2" id="more">Show more</button>
+    </section>
+    <section class="card acct-foot">
+      <div class="acts">
+        <button class="btn2" id="export">Download my data</button>
+        <button class="btn2" id="logout">Sign out</button>
+      </div>
+      <button class="btn2 danger" id="remove">Delete account</button>
+    </section>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
