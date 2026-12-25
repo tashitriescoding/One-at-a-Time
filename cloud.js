@@ -17,7 +17,7 @@
     put(OUT,out); sync();
   };
 
-  var link=document.createElement("a"); link.className="acct"; link.href="account.html";
+  var link=document.createElement("a"); link.className="btn2 acct"; link.href="account.html";
   var label=document.createTextNode("Account"); link.append(label);
   if(!/account/.test(location.pathname)) (document.querySelector(".nav")||document.querySelector(".head")).append(link);
 
@@ -65,9 +65,10 @@
   // round icon with the app's blob peeking in; hover fills the blob yellow
   if(!/account/.test(location.pathname)){
     var css=document.createElement("style");
-    css.textContent=".acct{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;font-weight:700;line-height:1.3;color:var(--ink);text-decoration:none}.acct svg{width:34px;height:34px;fill:none;stroke:var(--ink);stroke-width:2.4}.acct .peek{fill:var(--card);transition:fill .2s}.acct .eye{fill:var(--ink);stroke:none}.acct:hover .peek,.acct:focus-visible .peek{fill:var(--yellow)}.signedout::after{content:'make an account';position:absolute;right:0;top:calc(100% + 6px);z-index:20;white-space:nowrap;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12px;color:var(--ink2);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .15s,transform .15s,visibility .15s;pointer-events:none}.signedout:hover::after,.signedout:focus-visible::after{opacity:1;visibility:visible;transform:none}";
+    css.textContent=".acct{position:relative;display:inline-flex;align-items:center;gap:8px;transition:background .2s,border-color .2s}a.btn2.acct{padding:4px 14px 4px 5px}.acct svg{width:24px;height:24px}.acct .peek{fill:var(--yellow);transition:fill .2s}a.btn2.acct:hover,a.btn2.acct:focus-visible{background:var(--yellow);border-color:transparent}.acct:hover .peek,.acct:focus-visible .peek{fill:var(--pink)}.signedout::after{content:'make an account';position:absolute;right:0;top:calc(100% + 6px);z-index:20;white-space:nowrap;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12px;color:var(--ink2);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .15s,transform .15s,visibility .15s;pointer-events:none}.signedout:hover::after,.signedout:focus-visible::after{opacity:1;visibility:visible;transform:none}";
     document.head.append(css);
-    link.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 36 36" aria-hidden="true"><clipPath id="ring"><circle cx="18" cy="18" r="15"/></clipPath><g clip-path="url(#ring)"><path class="peek" d="M10 36C6 25 11 15.500 20 15.500S33 22 31 29 24 37 10 36z"/><ellipse class="eye" cx="17" cy="23" rx="1.700" ry="2.300"/><ellipse class="eye" cx="24" cy="22.500" rx="1.700" ry="2.300"/></g><circle cx="18" cy="18" r="15"/></svg>');
+    // same shapes as the logo: white blob, coloured blob in front, two eyes
+    link.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 36 36" aria-hidden="true"><clipPath id="ring"><circle cx="18" cy="18" r="18"/></clipPath><g clip-path="url(#ring)"><circle cx="18" cy="18" r="18" fill="#fff"/><path class="peek" d="M9 40C4 27 10 17 21 17S38 24 36 33 25 42 9 40z"/><ellipse cx="14" cy="14" rx="2" ry="2.8" fill="#111"/><ellipse cx="23" cy="14" rx="2" ry="2.8" fill="#111"/></g></svg>');
     if(db) db.auth.onAuthStateChange(function(e,session){link.classList.toggle("signedout",!session);});
   }
   window.addEventListener("online",sync); window.addEventListener("focus",sync);
