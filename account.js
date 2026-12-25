@@ -1,0 +1,62 @@
+(function(){
+  var db=CLOUD.db, limit=20;
+  function $(id){return document.getElementById(id);}
+  function say(s){$("msg").textContent=s;}
+  if(!db) return say("Add your Supabase address and key to config.js first.");
+  function ok(r){if(r.error) throw r.error;return r.data;}
+  function act(fn){return function(){Promise.resolve(fn()).catch(function(e){say(e.message);});};}
+  function line(text,buttons){
+    var d=document.createElement("div"), s=document.createElement("span"); d.className="line"; s.textContent=text; d.append(s);
+    buttons.forEach(function(b){var e=document.createElement("button");e.className="btn2";e.textContent=b[0];e.onclick=act(b[1]);d.append(e);});
+    return d;
+  }
+  async function show(){
+    var u=await CLOUD.user(); $("out").hidden=!!u; $("in").hidden=!u;
+    if(!u) return;
+    say("Signed in as "+u.email);
+    await CLOUD.sync();
+    var lists=ok(await db.from("lists").select("*").order("created_at"));
+    $("lists").replaceChildren(...lists.map(function(l){
+      var btns=[[l.id===CLOUD.list()?"Open now":"Open",async function(){await CLOUD.use(l.id);location.href="index.html";}],
+        ["Rename",async function(){var n=prompt("List name",l.name);if(n&&n.trim()){ok(await db.from("lists").update({name:n.trim().slice(0,60)}).eq("id",l.id));show();}}]];
+      if(lists.length>1) btns.push(["Delete",async function(){if(confirm("Delete this list and all its tasks?")){ok(await db.from("lists").delete().eq("id",l.id));show();}}]);
+      return line(l.name,btns);
+    }));
+    await history(lists);
+  }
+  async function history(lists){
+    lists=lists||ok(await db.from("lists").select("*"));
+    var q=db.from("tasks").select("*").not("completed_at","is",null).order("completed_at",{ascending:false}).limit(limit), f=$("find").value.trim();
+    if(f) q=q.ilike("title","%"+f+"%");
+    var rows=ok(await q);
+    $("more").hidden=rows.length<limit;
+    $("history").replaceChildren(...rows.map(function(t){
+      var name=(lists.find(function(l){return l.id===t.list_id;})||{}).name;
+      return line(t.title+" ("+name+", "+new Date(t.completed_at).toLocaleDateString()+")",[
+        ["Restore",async function(){ok(await db.from("tasks").update({completed_at:null}).eq("id",t.id));await CLOUD.sync();history();}],
+        ["Delete",async function(){if(confirm("Delete forever?")){ok(await db.from("tasks").delete().eq("id",t.id));history();}}]]);
+    }));
+    if(!rows.length) $("history").textContent="Finished tasks show up here.";
+  }
+  function creds(){return {email:$("email").value.trim(),password:$("pass").value};}
+  var here=location.origin+location.pathname;
+  $("login").onclick=act(async function(){ok(await db.auth.signInWithPassword(creds()));await show();});
+  $("signup").onclick=act(async function(){var c=creds();if(c.password.length<8) return say("Use at least 8 characters.");c.options={emailRedirectTo:here};var d=ok(await db.auth.signUp(c));if(d.session) await show();else say("Check your email to confirm your account.");});
+  $("forgot").onclick=act(async function(){ok(await db.auth.resetPasswordForEmail(creds().email,{redirectTo:here}));say("Check your email for a reset link.");});
+  $("setpass").onclick=act(async function(){ok(await db.auth.updateUser({password:$("newpass").value}));$("recover").hidden=true;say("Password saved.");});
+  $("newlist").onclick=act(async function(){var n=prompt("List name");if(n&&n.trim()){var l=ok(await db.from("lists").insert({name:n.trim().slice(0,60)}).select().single());await CLOUD.use(l.id);show();}});
+  $("find").onchange=act(history);
+  $("more").onclick=act(function(){limit+=20;return history();});
+  $("export").onclick=act(async function(){
+    var data={lists:ok(await db.from("lists").select("*")),tasks:ok(await db.from("tasks").select("*"))};
+    var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="one-at-a-time.json";a.click();
+  });
+  $("logout").onclick=act(async function(){
+    await CLOUD.sync();
+    if(CLOUD.pending()&&!confirm("Some changes haven't saved online. Sign out and lose them?")) return;
+    await db.auth.signOut();CLOUD.forget();location.reload();
+  });
+  $("remove").onclick=act(async function(){if(confirm("Permanently delete your account and all your tasks?")){ok(await db.rpc("delete_me"));await db.auth.signOut({scope:"local"});CLOUD.forget();location.reload();}});
+  db.auth.onAuthStateChange(function(e){if(e==="PASSWORD_RECOVERY") $("recover").hidden=false;});
+  act(show)();
+})();

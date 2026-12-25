@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account · One at a time</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+main.wide{max-width:560px}.card input{width:100%;margin-bottom:10px}
+.line{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.line span{flex:1;min-width:0;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main class="wide">
+  <header class="card head"><b>Account</b><a class="btn2" href="index.html">Back to tasks</a></header>
+  <p class="note" id="msg" role="status"></p>
+  <section class="card" id="out" hidden>
+    <input type="email" id="email" class="field" placeholder="Email" autocomplete="email">
+    <input type="password" id="pass" placeholder="Password (8 characters or more)" autocomplete="current-password">
+    <div class="acts"><button class="btn2" id="login">Sign in</button><button class="btn2" id="signup">Create account</button><button class="btn2" id="forgot">Reset password</button></div>
+  </section>
+  <section class="card" id="recover" hidden><input type="password" id="newpass" placeholder="New password"><button class="btn2" id="setpass">Save password</button></section>
+  <div id="in" hidden>
+    <section class="card"><b>Lists</b><div id="lists"></div><div class="acts"><button class="btn2" id="newlist">New list</button></div></section>
+    <section class="card"><b>Done</b><input type="search" id="find" placeholder="Search finished tasks"><div id="history"></div><button class="btn2" id="more">Show more</button></section>
+    <section class="card acts"><button class="btn2" id="export">Download my data</button><button class="btn2" id="logout">Sign out</button><button class="btn2" id="remove">Delete account</button></section>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="account.js"></script>
+</body>
+</html>
