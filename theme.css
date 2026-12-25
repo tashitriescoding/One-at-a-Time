@@ -1,0 +1,36 @@
+/* moon button, bottom left so it stays clear of the timer widget */
+.moon{position:fixed;z-index:31;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:48px;height:48px;padding:6px;border-radius:50%;border:1.5px solid var(--line);background:#fff;cursor:pointer;box-shadow:0 6px 16px #0000001f;transition:transform .2s}
+.moon:hover{transform:rotate(-12deg)}
+.moon:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.moon svg{display:block;width:100%;height:100%}
+.moon .shape{fill:var(--yellow)}.moon .awake{fill:#221f29}
+.moon .asleep{fill:none;stroke:#221f29;stroke-width:1.6;stroke-linecap:round;display:none}
+.moon .star{fill:#C9B5F5}
+.moon[aria-pressed=true] .awake{display:none}.moon[aria-pressed=true] .asleep{display:inline}
+main{padding-bottom:80px}
+
+/* dark: soft plum, with the same pastels */
+:root[data-theme=dark]{color-scheme:dark;--page:#1D1A24;--card:#282431;--cream:#353041;--ink:#F4F0FA;--ink2:#CBC4D8;--ink3:#9D95AE;--line:#423C50;--over:#FF9DB0;--field:#211E29}
+[data-theme=dark] :is(input[type=text],input[type=date],input[type=email],input[type=password],input[type=search],textarea,.levels span){background:var(--field)}
+/* anything sitting on a pastel keeps dark text */
+[data-theme=dark] :is(.chip.c0,.chip.c1,.chip.c2,.chip.cd,.levels input:checked+span,.modes [aria-pressed=true],.clock .top,.ib:hover){--ink:#221f29;color:var(--ink)}
+[data-theme=dark] .levels label:nth-child(1) input:checked+span{background:var(--pink)}
+[data-theme=dark] .levels label:nth-child(2) input:checked+span{background:var(--yellow)}
+[data-theme=dark] .levels label:nth-child(3) input:checked+span{background:var(--blue)}
+[data-theme=dark] .btn{color:#221f29}
+[data-theme=dark] .btn .go svg{stroke:#221f29}
+[data-theme=dark] .blob path:first-child{fill:#ECE7F6}
+[data-theme=dark] :is(.pop,.moon,.sticker .bar){background:var(--cream)}
+[data-theme=dark] .clock .body{background:var(--cream);box-shadow:0 8px 20px #0006}
+[data-theme=dark] .tw-bar>*{background:var(--cream)}
+[data-theme=dark] .dial .knob{fill:#ECE7F6}
+[data-theme=dark] .dial .eye{fill:#221f29}
+/* account button (its styles are added by cloud.js) */
+[data-theme=dark] .acct circle{fill:#ECE7F6}
+[data-theme=dark] a.btn2.acct:is(:hover,:focus-visible){color:#221f29}
+[data-theme=dark] .signedout::after{background:var(--cream)}
+/* pegboard: paper notes, a touch dimmed */
+[data-theme=dark] .sticky{color-scheme:light;--ink:#221f29;--cream:#F1EDF7;--line:#ddd7e6;color:var(--ink);filter:brightness(.92) drop-shadow(0 5px 7px #0007)}
+[data-theme=dark] .sticky :is(.x,select,input){color:var(--ink)}
+[data-theme=dark] .sticky .menu input{background:#fff}
+[data-theme=dark] .sticky.tack::before{background:#6F6785}

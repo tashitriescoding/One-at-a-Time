@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Timer · One at a time</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="timer.css">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<main class="wide" style="display:block;max-width:560px">
+  <header class="card head" style="margin-bottom:14px"><b>Timer</b><a class="btn2" href="index.html">Back to tasks</a></header>
+  <section class="card" id="timerPage">
+    <div class="modes" role="group" aria-label="Timer type">
+      <button type="button" class="btn2" data-mode-btn="focus">Focus</button>
+      <button type="button" class="btn2" data-mode-btn="short">Short break</button>
+      <button type="button" class="btn2" data-mode-btn="long">Long break</button>
+    </div>
+    <div id="slot"></div>
+    <p id="now"></p>
+    <p class="note">Drag the dial to set the minutes while the timer is stopped.</p>
+    <p class="note" id="rounds"></p>
+    <button type="button" class="btn2" id="float">Add as widget</button>
+  </section>
+</main>
+<script src="timer.js"></script>
+</body>
+</html>
