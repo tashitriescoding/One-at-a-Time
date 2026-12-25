@@ -34,6 +34,53 @@
   addEventListener("storage",function(e){if(e.key===KEY)apply();});
 })();
 
+// Shared loading screen API (reference-counted so overlapping syncs don't flicker off early).
+(function(){
+  var depth=0, guard, el, msgEl, subEl;
+  function ensure(){
+    if(el) return el;
+    el=document.createElement("div");
+    el.className="loader";
+    el.setAttribute("role","status");
+    el.setAttribute("aria-live","polite");
+    el.setAttribute("aria-hidden","true");
+    el.innerHTML='<div class="loader-card">'+
+      '<svg class="blob" viewBox="0 0 140 140" aria-hidden="true">'+
+        '<path d="M68 8c32-6 60 14 58 44s-20 42-46 50S20 108 12 76 36 14 68 8z" fill="#fff"/>'+
+        '<path class="front" d="M84 56c28-4 50 14 46 42s-30 40-56 34-34-22-28-44 18-28 38-32z" fill="#FFE59A"/>'+
+        '<ellipse class="eye" cx="60" cy="52" rx="4" ry="5.5" fill="#111"/><ellipse class="eye" cx="80" cy="52" rx="4" ry="5.5" fill="#111"/></svg>'+
+      '<p class="loader-msg"><span class="loader-text">Just a moment</span><span class="loader-dots" aria-hidden="true"></span></p>'+
+      '<p class="loader-sub"></p></div>';
+    msgEl=el.querySelector(".loader-text");
+    subEl=el.querySelector(".loader-sub");
+    (document.body||document.documentElement).append(el);
+    return el;
+  }
+  function show(text,sub){
+    depth++;
+    var box=ensure();
+    if(text) msgEl.textContent=text;
+    subEl.textContent=sub||"";
+    box.classList.add("on");
+    box.setAttribute("aria-hidden","false");
+    clearTimeout(guard);
+    guard=setTimeout(function(){depth=0;hide();},12000);
+  }
+  function hide(){
+    depth=Math.max(0,depth-1);
+    if(depth>0||!el) return;
+    clearTimeout(guard);
+    el.classList.remove("on");
+    el.setAttribute("aria-hidden","true");
+  }
+  async function wrap(promiseOrFn,text,sub){
+    show(text,sub);
+    try{return await (typeof promiseOrFn==="function"?promiseOrFn():promiseOrFn);}
+    finally{hide();}
+  }
+  window.LOADER={show:show,hide:hide,wrap:wrap};
+})();
+
 // Cute sound effects for buttons, with a speaker button to turn them off. No audio files needed.
 (function(){
   var KEY="one-at-a-time:sfx", ctx, last=0;
