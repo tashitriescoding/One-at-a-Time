@@ -19,11 +19,7 @@
 
   var link=document.createElement("a"); link.className="btn2"; link.href="account.html";
   var label=document.createTextNode("Account"); link.append(label);
-  if(!/account/.test(location.pathname)) {var nav=document.querySelector(".nav"); if(nav){nav.prepend(link);
-    // the done count is a status, not a button: keep it beside the app name
-    var chip=document.getElementById("doneChip"); document.querySelector(".logo").after(chip);
-    chip.style.marginLeft="12px"; nav.style.marginLeft="auto";
-  } else document.querySelector(".head").append(link);}
+  if(!/account/.test(location.pathname)) (document.querySelector(".nav")||document.querySelector(".head")).append(link);
 
   var ready=window.CONFIG&&!/YOUR-/.test(CONFIG.url)&&window.supabase;
   var db=ready?supabase.createClient(CONFIG.url,CONFIG.key):null;
@@ -66,16 +62,12 @@
     pending:function(){return get(OUT,[]).length;},
     forget:function(){[KEY,OUT,LIST,OWNER].forEach(function(k){ls.removeItem(k);});}
   };
-  // doodle pointing at Account while nobody is signed in
-  if(db&&document.querySelector(".nav")){
+  // hover: the button turns yellow, and signed-out visitors also see "make an account"
+  if(!/account/.test(location.pathname)){
     var css=document.createElement("style");
-    css.textContent=".doodle{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;font-weight:700;color:var(--ink2);pointer-events:none}.doodle svg{width:34px;height:20px;fill:none;stroke:var(--ink2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.hinting .nav>a[href='account.html']{background:var(--ink);border-color:var(--ink);color:#fff}@media (max-width:759px){.doodle{display:none}.head{flex-wrap:wrap;row-gap:10px}}";
-    document.head.append(css);
-    var doodle=document.createElement("div");
-    doodle.className="doodle"; doodle.hidden=true;
-    doodle.innerHTML='<span>make an account</span><svg viewBox="0 0 34 20" aria-hidden="true"><path d="M2 8c8 9 19 9 29 2M24 8l7 2-3 7"/></svg>';
-    link.style.position="relative"; link.append(doodle);
-    db.auth.onAuthStateChange(function(e,session){doodle.hidden=!!session;document.body.classList.toggle("hinting",!session);});
+    css.textContent=".acct{position:relative;transition:background .2s,border-color .2s}a.acct:hover,a.acct:focus-visible{background:var(--yellow);border-color:transparent}.signedout::after{content:'make an account';position:absolute;right:0;top:calc(100% + 8px);z-index:20;white-space:nowrap;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12px;color:var(--ink2);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .15s,transform .15s,visibility .15s;pointer-events:none}.signedout:hover::after,.signedout:focus-visible::after{opacity:1;visibility:visible;transform:none}";
+    document.head.append(css); link.classList.add("acct");
+    if(db) db.auth.onAuthStateChange(function(e,session){link.classList.toggle("signedout",!session);});
   }
   window.addEventListener("online",sync); window.addEventListener("focus",sync);
   sync();
