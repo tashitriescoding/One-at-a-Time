@@ -19,35 +19,41 @@
     });
     return d;
   }
+  function load(text,sub,fn){
+    if(window.LOADER) return LOADER.wrap(fn,text,sub);
+    return Promise.resolve().then(fn);
+  }
   async function show(){
     var u=null;
-    try{
-      u=await CLOUD.user();
-    }catch(e){
-      say(e.message||"Couldn't check your session.",true);
-    }
-    $("out").hidden=!!u;
-    $("in").hidden=!u;
-    if(!u){
-      if(localStorage.getItem("one-at-a-time:owner")) say("Sign in again to save your latest changes.",true);
-      return;
-    }
-    if(CLOUD.recovery) $("recover").hidden=false;
-    say("Signed in as "+u.email);
-    try{
-      await CLOUD.sync();
-      var lists=ok(await db.from("lists").select("*").order("created_at"));
-      $("lists").replaceChildren(...lists.map(function(l){
-        var active=l.id===CLOUD.list();
-        var btns=[[active?"Open now":"Open",async function(){await CLOUD.use(l.id);location.href="index.html";}],
-          ["Rename",async function(){var n=prompt("List name",l.name);if(n&&n.trim()){ok(await db.from("lists").update({name:n.trim().slice(0,60)}).eq("id",l.id));return show();}}]];
-        if(lists.length>1) btns.push(["Delete",async function(){if(confirm("Delete this list and all its tasks?")){ok(await db.from("lists").delete().eq("id",l.id));return show();}}]);
-        return line(l.name,btns,active?0:-1);
-      }));
-      await history(lists);
-    }catch(e){
-      say(e.message||"Couldn't load your account data.",true);
-    }
+    await load("Loading account","Checking your session & lists",async function(){
+      try{
+        u=await CLOUD.user();
+      }catch(e){
+        say(e.message||"Couldn't check your session.",true);
+      }
+      $("out").hidden=!!u;
+      $("in").hidden=!u;
+      if(!u){
+        if(localStorage.getItem("one-at-a-time:owner")) say("Sign in again to save your latest changes.",true);
+        return;
+      }
+      if(CLOUD.recovery) $("recover").hidden=false;
+      say("Signed in as "+u.email);
+      try{
+        await CLOUD.sync();
+        var lists=ok(await db.from("lists").select("*").order("created_at"));
+        $("lists").replaceChildren(...lists.map(function(l){
+          var active=l.id===CLOUD.list();
+          var btns=[[active?"Open now":"Open",async function(){await CLOUD.use(l.id);location.href="index.html";}],
+            ["Rename",async function(){var n=prompt("List name",l.name);if(n&&n.trim()){ok(await db.from("lists").update({name:n.trim().slice(0,60)}).eq("id",l.id));return show();}}]];
+          if(lists.length>1) btns.push(["Delete",async function(){if(confirm("Delete this list and all its tasks?")){ok(await db.from("lists").delete().eq("id",l.id));return show();}}]);
+          return line(l.name,btns,active?0:-1);
+        }));
+        await history(lists);
+      }catch(e){
+        say(e.message||"Couldn't load your account data.",true);
+      }
+    });
   }
   async function history(lists){
     lists=lists||ok(await db.from("lists").select("*"));
@@ -70,35 +76,41 @@
   }
   function creds(){return {email:$("email").value.trim(),password:$("pass").value};}
   var here=/^https?:/.test(location.protocol)?location.origin+location.pathname:CONFIG.site;
-  $("login").onclick=act(async function(){ok(await db.auth.signInWithPassword(creds()));await show();});
-  $("signup").onclick=act(async function(){var c=creds();if(c.password.length<8) return say("Use at least 8 characters.",true);if(here) c.options={emailRedirectTo:here};var d=ok(await db.auth.signUp(c));if(d.session) await show();else say("Check your email to confirm your account.");});
-  $("forgot").onclick=act(async function(){if(!here) return say("Password reset needs the hosted app. See README.",true);ok(await db.auth.resetPasswordForEmail(creds().email,{redirectTo:here}));say("Check your email for a reset link.");});
-  $("setpass").onclick=act(async function(){if($("newpass").value.length<8) return say("Use at least 8 characters.",true);ok(await db.auth.updateUser({password:$("newpass").value}));$("recover").hidden=true;say("Password saved.");});
-  $("newlist").onclick=act(async function(){var n=prompt("List name");if(n&&n.trim()){var l=ok(await db.from("lists").insert({name:n.trim().slice(0,60)}).select().single());await CLOUD.use(l.id);show();}});
+  $("login").onclick=act(async function(){await load("Signing in","Connecting to your account",async function(){ok(await db.auth.signInWithPassword(creds()));await show();});});
+  $("signup").onclick=act(async function(){var c=creds();if(c.password.length<8) return say("Use at least 8 characters.",true);if(here) c.options={emailRedirectTo:here};await load("Creating account",null,async function(){var d=ok(await db.auth.signUp(c));if(d.session) await show();else say("Check your email to confirm your account.");});});
+  $("forgot").onclick=act(async function(){if(!here) return say("Password reset needs the hosted app. See README.",true);await load("Sending reset link",null,async function(){ok(await db.auth.resetPasswordForEmail(creds().email,{redirectTo:here}));say("Check your email for a reset link.");});});
+  $("setpass").onclick=act(async function(){if($("newpass").value.length<8) return say("Use at least 8 characters.",true);await load("Saving password",null,async function(){ok(await db.auth.updateUser({password:$("newpass").value}));$("recover").hidden=true;say("Password saved.");});});
+  $("newlist").onclick=act(async function(){var n=prompt("List name");if(n&&n.trim()){await load("Creating list",null,async function(){var l=ok(await db.from("lists").insert({name:n.trim().slice(0,60)}).select().single());await CLOUD.use(l.id);await show();});}});
   $("find").oninput=act(function(){clearTimeout($("find")._t);$("find")._t=setTimeout(history,180);});
   $("more").onclick=act(function(){limit+=20;return history();});
   function every(table){return CLOUD.all(function(){return db.from(table).select("*").order("id");});}
   function base64(blob){return new Promise(function(done){var r=new FileReader();r.onload=function(){done(r.result);};r.readAsDataURL(blob);});}
   $("export").onclick=act(async function(){
     say("Preparing your download…");
-    await FILES.sync();
-    var u=await CLOUD.user(), data={lists:await every("lists"),tasks:await every("tasks"),files:await every("files")};
-    for(var f of data.files){if(!f.meta.link&&!f.meta.look) f.data=await base64(ok(await db.storage.from("files").download(u.id+"/"+f.id)));}
-    var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="one-at-a-time.json";a.click();
-    say(FILES.pending()?"Downloaded, but some files on this device haven't synced and are missing.":"Downloaded.",!!FILES.pending());
+    await load("Preparing download","Syncing tasks & pegboard files",async function(){
+      await FILES.sync();
+      var u=await CLOUD.user(), data={lists:await every("lists"),tasks:await every("tasks"),files:await every("files")};
+      for(var f of data.files){if(!f.meta.link&&!f.meta.look) f.data=await base64(ok(await db.storage.from("files").download(u.id+"/"+f.id)));}
+      var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="one-at-a-time.json";a.click();
+      say(FILES.pending()?"Downloaded, but some files on this device haven't synced and are missing.":"Downloaded.",!!FILES.pending());
+    });
   });
   $("logout").onclick=act(async function(){
     say("Saving your changes…");
-    var saved=await CLOUD.sync();
-    try{await FILES.sync();}catch(e){saved=false;}
-    if((!saved||CLOUD.pending()||FILES.pending())&&!confirm("Some tasks or files haven't saved online. Sign out and lose them?")) return say("Still signed in.");
-    var r=await db.auth.signOut({scope:"local"});if(r.error) return say("Couldn't sign out. Check your connection and try again.",true);await CLOUD.forget();location.reload();
+    await load("Saving changes","Flushing pending edits before sign out",async function(){
+      var saved=await CLOUD.sync();
+      try{await FILES.sync();}catch(e){saved=false;}
+      if((!saved||CLOUD.pending()||FILES.pending())&&!confirm("Some tasks or files haven't saved online. Sign out and lose them?")) return say("Still signed in.");
+      var r=await db.auth.signOut({scope:"local"});if(r.error) return say("Couldn't sign out. Check your connection and try again.",true);await CLOUD.forget();location.reload();
+    });
   });
   $("remove").onclick=act(async function(){
     if(!confirm("Permanently delete your account, tasks and files?")) return;
-    var u=await CLOUD.user(), paths=(await every("files")).map(function(f){return u.id+"/"+f.id;});
-    while(paths.length) ok(await db.storage.from("files").remove(paths.splice(0,100)));
-    ok(await db.rpc("delete_me"));await db.auth.signOut({scope:"local"});await CLOUD.forget();location.reload();
+    await load("Deleting account","Removing your files & profile",async function(){
+      var u=await CLOUD.user(), paths=(await every("files")).map(function(f){return u.id+"/"+f.id;});
+      while(paths.length) ok(await db.storage.from("files").remove(paths.splice(0,100)));
+      ok(await db.rpc("delete_me"));await db.auth.signOut({scope:"local"});await CLOUD.forget();location.reload();
+    });
   });
   db.auth.onAuthStateChange(function(e){if(e==="PASSWORD_RECOVERY") $("recover").hidden=false;});
   act(show)();
