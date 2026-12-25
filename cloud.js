@@ -61,6 +61,17 @@
     pending:function(){return get(OUT,[]).length;},
     forget:function(){[KEY,OUT,LIST,OWNER].forEach(function(k){ls.removeItem(k);});}
   };
+  // doodle pointing at Account while nobody is signed in
+  if(db&&!/account/.test(location.pathname)){
+    var css=document.createElement("style");
+    css.textContent=".doodle{position:absolute;right:30px;top:calc(100% + 14px);display:flex;align-items:flex-end;gap:4px;white-space:nowrap;font-size:14px;font-weight:700;color:var(--ink)}.doodle span{transform:rotate(-4deg);margin-bottom:-6px}.doodle svg{width:44px;height:44px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hinting .head{margin-bottom:44px}";
+    document.head.append(css);
+    var doodle=document.createElement("div");
+    doodle.className="doodle"; doodle.hidden=true;
+    doodle.innerHTML='<span>make an account!</span><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M3 36C14 43 31 39 30 28c-1-8-11-5-7 1 5 7 15-5 13-24M29 11l7-7 4 9"/></svg>';
+    link.style.position="relative"; link.append(doodle);
+    db.auth.onAuthStateChange(function(e,session){doodle.hidden=!!session;document.body.classList.toggle("hinting",!session);});
+  }
   window.addEventListener("online",sync); window.addEventListener("focus",sync);
   sync();
 })();
