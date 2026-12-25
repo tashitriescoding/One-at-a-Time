@@ -33,3 +33,61 @@
   system.addEventListener("change",function(){apply();});
   addEventListener("storage",function(e){if(e.key===KEY)apply();});
 })();
+
+// Cute sound effects for buttons, with a speaker button to turn them off. No audio files needed.
+(function(){
+  var KEY="one-at-a-time:sfx", ctx, last=0;
+  function on(){try{return localStorage.getItem(KEY)!=="off";}catch(e){return true;}}
+  // each note: [start pitch, end pitch, delay, length]
+  var SOUNDS={
+    pop:[[520,880,0,.09]],
+    done:[[660,700,0,.1],[880,930,.08,.1],[1320,1400,.16,.18]],
+    bye:[[640,320,0,.14]],
+    twinkle:[[1050,1100,0,.09],[1580,1660,.07,.14]],
+    hello:[[600,900,0,.08],[900,1350,.09,.12]]
+  };
+  function play(name){
+    try{
+      ctx=ctx||new AudioContext(); ctx.resume();
+      SOUNDS[name].forEach(function(n){
+        var o=ctx.createOscillator(), g=ctx.createGain(), t=ctx.currentTime+n[2];
+        o.frequency.setValueAtTime(n[0],t); o.frequency.exponentialRampToValueAtTime(n[1],t+n[3]*.7);
+        g.gain.setValueAtTime(.001,t); g.gain.exponentialRampToValueAtTime(.12,t+.012); g.gain.exponentialRampToValueAtTime(.001,t+n[3]);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+n[3]+.02);
+      });
+    }catch(e){}
+  }
+  function pick(el){
+    var word=(el.textContent+" "+(el.getAttribute("aria-label")||"")).toLowerCase();
+    if(el.id==="tick"||el.classList.contains("peel")) return "done";
+    if(el.classList.contains("moon")) return "twinkle";
+    if(/delete|remove|hide|cancel|reset|sign out|×/.test(word)) return "bye";
+    return "pop";
+  }
+  document.addEventListener("click",function(e){
+    var el=e.target.closest("button,a,summary,label,input[type=checkbox],input[type=color]");
+    if(!el||el.classList.contains("sfx")||!on()||Date.now()-last<60) return;
+    last=Date.now(); play(pick(el));
+  },true);
+  // give the sound a moment before a link changes the page
+  addEventListener("click",function(e){
+    var a=e.target.closest&&e.target.closest("a[href]");
+    if(!a||!on()||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.hasAttribute("download")) return;
+    if(a.protocol!==location.protocol||a.host!==location.host) return;
+    e.preventDefault(); setTimeout(function(){location.href=a.href;},130);
+  });
+  addEventListener("DOMContentLoaded",function(){
+    var b=document.createElement("button");
+    b.type="button"; b.className="sfx"; b.setAttribute("aria-label","Sound effects");
+    b.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path class="horn" d="M7 15h6l9-8v26l-9-8H7z"/>'+
+      '<path class="waves" d="M27 14q5 6 0 12M31 9q10 11 0 22"/><path class="mute" d="M27 15l10 10M37 15l-10 10"/></svg>';
+    function show(){b.setAttribute("aria-pressed",on());b.title=on()?"Turn sound effects off":"Turn sound effects on";}
+    b.onclick=function(){
+      var next=!on();
+      try{localStorage.setItem(KEY,next?"on":"off");}catch(e){}
+      show(); if(next) play("hello");
+    };
+    addEventListener("storage",function(e){if(e.key===KEY)show();});
+    show(); document.body.append(b);
+  });
+})();
