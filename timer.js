@@ -20,7 +20,7 @@
     }
     save();paint();
   }
-  function reset(){load();setMode(s.mode);save();paint();}
+  function reset(){load();s.len={focus:25,short:5,long:15};setMode(s.mode);save();paint();}
   // plays ringtone.mp3 from the app folder; falls back to the beeps if it can't
   var tone=new Audio("ringtone.mp3"), stopper;
   tone.preload="auto";
@@ -162,7 +162,7 @@
   // short descriptions on hover: each one disappears after 2 seconds
   function describe(b){
     if(b.classList.contains("play")) return s.end?"Pause the countdown":"Begin counting down";
-    if(b.classList.contains("again")) return "Start this timer over";
+    if(b.classList.contains("again")) return "Stop and restore 25, 5 and 15 minutes";
     var m=b.dataset.modeBtn, a=b.dataset.act;
     if(m) return {focus:"Time to work on your task",short:"A quick breather",long:"A longer rest"}[m];
     if(a==="close") return "Put the widget away";
