@@ -1,13 +1,8 @@
 /* study timer: the dial clock, its page and the floating widget */
 [data-mode]{--wedge:#C9B5F5;--button:#B39DEB}
 [data-mode=short],[data-mode=long]{--wedge:var(--mint);--button:#93CFB9}
-.clock{position:relative;padding-top:12px}
+.clock{position:relative}
 .clock .body{background:#fff;border:1.5px solid var(--line);border-radius:28px;padding:18px 18px 8px;text-align:center;box-shadow:0 8px 20px #00000012}
-.clock .top{position:absolute;top:0;left:16%;width:38%;height:26px;border:0;border-radius:12px 12px 4px 4px;background:var(--button);color:var(--ink);font:inherit;font-size:12px;font-weight:700;line-height:1;padding:0 0 10px;cursor:pointer}
-.clock .top:active{transform:translateY(3px)}
-.clock .dot{position:absolute;top:2px;right:18%;width:30px;height:18px;border:1.5px solid var(--line);border-radius:10px 10px 3px 3px;background:var(--cream);cursor:pointer}
-.clock .top,.clock .dot{z-index:0}.clock .body{position:relative;z-index:1}
-.clock button:focus-visible,.dial:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .dial{display:block;width:100%;border-radius:50%;user-select:none}
 .dial .face{fill:var(--card);stroke:var(--line);stroke-width:3}
 .dial .wedge{fill:var(--wedge)}
@@ -28,10 +23,57 @@
 .modes [aria-pressed=true]{background:var(--yellow);border-color:transparent}
 #timerPage p{margin:0;overflow-wrap:anywhere;max-width:100%}
 
-.tw{position:fixed;z-index:30;width:148px;touch-action:none;cursor:grab}
+main.timer{max-width:560px;padding-top:12px}
+@media (min-width:760px){
+  main.timer{max-width:760px;gap:12px;padding-bottom:12px}
+  main.timer .head{padding:8px 20px}
+  main.timer .card:not(.head){padding:16px 24px}
+  #timerPage{grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr repeat(5,auto) 1fr;column-gap:28px;align-items:center}
+  #slot{grid-column:1;grid-row:1/-1;width:clamp(240px,calc(100vh - 265px),360px)}
+  #timerPage>:not(#slot){grid-column:2}
+  .modes{flex-wrap:nowrap;gap:6px}.modes .btn2{padding:5px 12px;font-size:14px;white-space:nowrap}
+  .modes{grid-row:2}#now{grid-row:3}#now+.note{grid-row:4}#rounds{grid-row:5}#float{grid-row:6}
+}
+
+.controls{display:flex;gap:8px;justify-content:center;padding:2px 0 8px}
+.controls button{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;white-space:nowrap}
+.controls .play{flex:1;border:0;background:var(--button);color:var(--ink);font-size:17px;padding:8px 14px}
+.controls .again{border:1.5px solid var(--line);background:none;color:var(--ink);font-size:14px;padding:6px 16px}
+.controls button:hover{filter:brightness(.95);border-color:var(--ink)}
+.controls button:active{transform:translateY(2px)}
+.clock button:focus-visible,.dial:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.modes small{display:block;font-size:11px;font-weight:500;line-height:1.3}
+.tip{position:fixed;z-index:40;width:max-content;max-width:min(220px,90vw);background:#111;color:#fff;font-size:12px;font-weight:700;line-height:1.4;padding:5px 11px;border-radius:10px;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s;pointer-events:none}
+.tip.on{opacity:1;visibility:visible}
+.tw .controls{gap:5px;padding-bottom:6px}
+.tw .controls .play{font-size:15px;padding:6px}
+.tw .controls .again{font-size:17px;line-height:1;width:38px;padding:0}
+
+.tw{position:fixed;z-index:30;width:172px;touch-action:none;cursor:grab;transition:opacity .2s}
 .tw.drag{cursor:grabbing}
 .tw .body{padding:10px 10px 2px;border-radius:22px}
-.tw .time{font-size:18px}
-.tw-bar{display:flex;justify-content:center;gap:6px;margin-top:4px}
-.tw-bar>*{font:inherit;font-size:11px;font-weight:700;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:1px 10px;text-decoration:none;cursor:pointer}
-@media (max-width:420px){.tw{width:120px}}
+.tw .time{font-size:26px}
+.tw-bar{display:flex;gap:6px;margin-top:6px}
+.tw-bar>*{flex:1;display:flex}
+.tw-bar a,.tw-bar button{flex:1;justify-content:center;font:inherit;font-size:14px;font-weight:700;line-height:1.4;text-align:center;white-space:nowrap;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;text-decoration:none;cursor:pointer}
+.tw-bar a:hover,.tw-bar button:hover{border-color:var(--ink)}
+.hidewrap{position:relative}
+.hidewrap::before{content:"";position:absolute;inset:-10px 0 100%}
+.tw-menu{position:absolute;right:0;bottom:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;gap:5px;width:126px;opacity:0;visibility:hidden;transform:translateY(12px) scale(.6);transform-origin:bottom right;transition:transform .3s cubic-bezier(.34,1.7,.64,1),opacity .15s,visibility .3s}
+.tw-menu button{box-shadow:0 6px 14px #00000024}
+.hidewrap:hover .tw-menu,.hidewrap:has(:focus-visible) .tw-menu,.hidewrap.open .tw-menu{opacity:1;visibility:visible;transform:none}
+.tw.below .tw-menu{bottom:auto;top:calc(100% + 6px);transform-origin:top right}
+.tw.below .hidewrap::before{inset:100% 0 -10px}
+.tw.clear{opacity:.4}
+.tw.clear:hover,.tw.clear:has(:focus-visible){opacity:1}
+/* minimized: one small pill with the time and controls */
+.tw.min{width:224px}
+.tw.min .clock{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#fff;border:1.5px solid var(--line);border-radius:999px;box-shadow:0 8px 20px #0000001a}
+.tw.min .clock .body{display:flex;align-items:center;justify-content:space-between;gap:6px;order:-1;flex:1;padding:0;border:0;background:none;box-shadow:none}
+.tw.min .dial{display:none}
+.tw.min .time{font-size:22px}
+.tw.min .controls{padding:0;gap:5px}
+.tw.min .controls .play{flex:none;width:74px;height:34px;padding:0;font-size:13px}
+.tw.min .controls .again{width:34px;height:34px;border-radius:50%}
+[data-theme=dark] .tw.min .clock{background:var(--cream)}
+[data-theme=dark] :is(.tw-bar a,.tw-bar button){background:var(--cream)}
