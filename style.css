@@ -83,3 +83,13 @@ input[type=text]:focus,input[type=date]:focus,textarea:focus{border-color:var(--
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:420px){.hero{grid-template-columns:1fr 96px}.blob{width:96px;height:96px}.title{font-size:25px}}
+.nav{display:flex;gap:10px;align-items:center}
+a.btn2{text-decoration:none;font-size:14px;padding:5px 16px}
+@media (min-width:900px){
+  main:not(.wide){max-width:1040px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;gap:20px;padding-top:32px}
+  main:not(.wide) .head{grid-column:1/-1}
+  #focus{grid-row:span 2;padding:36px}
+  #focus .hero{grid-template-columns:1fr 176px;min-height:300px}
+  #focus .blob{width:176px;height:176px}
+  #focus .title{font-size:38px}
+}
