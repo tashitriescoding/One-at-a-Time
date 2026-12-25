@@ -23,16 +23,26 @@
     if(window.LOADER) return LOADER.wrap(fn,text,sub);
     return Promise.resolve().then(fn);
   }
-  function updateSignoutState(status){
-    var el=$("signoutState");
+  function setSignoutError(err){
+    var el=$("signoutError");
     if(!el) return;
-    if(status){el.textContent=status;return;}
+    el.textContent=err||"";
+    el.hidden=!err;
+  }
+  function updateSignoutState(status){
+    var el=$("signoutState"), confirmBtn=$("confirmLogout");
+    if(!el) return;
     var pending=CLOUD.pending()+(window.FILES?FILES.pending():0)+(localStorage.getItem("one-at-a-time:lookdirty")?1:0);
-    el.textContent=pending
-      ?"You have "+pending+" unsaved item(s). Click Save work before signing out."
-      :verifiedSave
-        ?"Everything is saved to your account. Safe to sign out."
-        :"Click Save work to verify your lists, tasks, and pegboard are saved.";
+    if(status){el.textContent=status;}
+    else if(verifiedSave&&!pending){el.textContent="Everything is saved to your account.";}
+    else if(pending){el.textContent=pending+" change(s) still waiting to upload.";}
+    else{el.textContent="Save your lists, tasks, and pegboard before signing out.";}
+    if(confirmBtn){
+      confirmBtn.textContent=verifiedSave&&!pending?"Sign out":"Sign out anyway";
+      confirmBtn.classList.toggle("btn",verifiedSave&&!pending);
+      confirmBtn.classList.toggle("btn2",!(verifiedSave&&!pending));
+      confirmBtn.classList.toggle("danger",!(verifiedSave&&!pending));
+    }
   }
   async function show(){
     var u=null;
@@ -109,31 +119,38 @@
   });
   async function saveWork(){
     say("Saving your changes…");
+    setSignoutError("");
     var res=await load("Saving work","Syncing lists, tasks & pegboard",async function(){
-      return window.FILES&&FILES.saveAll?await FILES.saveAll():{ok:await CLOUD.sync(),tasksPending:CLOUD.pending(),filesPending:0,lookPending:false};
+      return window.FILES&&FILES.saveAll?await FILES.saveAll():{ok:await CLOUD.sync(),tasksPending:CLOUD.pending(),filesPending:0,lookPending:false,error:""};
     });
     verifiedSave=!!res.ok;
     if(verifiedSave){
       say("Everything is saved to your account.");
-      updateSignoutState("Everything is saved to your account. Safe to sign out.");
+      updateSignoutState("Everything is saved to your account.");
     }else{
-      var msg="Still pending: tasks ("+res.tasksPending+"), files ("+res.filesPending+")"+(res.lookPending?", board layout":"")+".";
-      say(msg,true);
-      updateSignoutState(msg+" Check your connection and try Save work again.");
+      var parts=[];
+      if(res.tasksPending) parts.push(res.tasksPending+" task edit(s)");
+      if(res.filesPending) parts.push(res.filesPending+" file(s)");
+      if(res.lookPending) parts.push("board layout");
+      var summary="Couldn't finish saving "+(parts.length?parts.join(", "):"everything")+".";
+      say(summary,true);
+      updateSignoutState(summary);
+      setSignoutError(res.error||"Check your connection or Supabase storage permissions, then retry.");
     }
     return verifiedSave;
   }
   $("logout").onclick=function(){
     verifiedSave=false;
+    setSignoutError("");
     $("signoutPanel").hidden=false;
     updateSignoutState();
   };
   $("saveWork").onclick=act(saveWork);
-  $("cancelLogout").onclick=function(){$("signoutPanel").hidden=true;};
+  $("cancelLogout").onclick=function(){$("signoutPanel").hidden=true;setSignoutError("");};
   $("confirmLogout").onclick=act(async function(){
     if(!verifiedSave){
       var okSave=await saveWork();
-      if(!okSave&&!confirm("Some tasks, lists, or pegboard files may not be saved online yet. Sign out anyway?")) return;
+      if(!okSave&&!confirm("Some items couldn't be saved online. Sign out anyway?")) return;
     }
     var r=await db.auth.signOut({scope:"local"});
     if(r.error) return say("Couldn't sign out. Check your connection and try again.",true);
