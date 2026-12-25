@@ -4,6 +4,12 @@ A to-do list that shows one task at a time.
 
 HOW TO RUN
   Double-click index.html. No install or server needed.
+  Email links (confirm account, reset password) need the app hosted online:
+  1. Upload the folder to a static host.
+  2. In Supabase > Authentication > URL Configuration, set the Site URL and
+     add the address of account.html to Redirect URLs.
+  3. Put that account.html address in config.js as site.
+  For synced attachments and stickers, run upgrade.sql once in Supabase.
   Edit a file, save it, then refresh the browser.
 
 FILES
@@ -11,6 +17,8 @@ FILES
   style.css   The looks: colors (see :root at the top), spacing, fonts.
   script.js   The behavior: state, render(), saving, editing.
   board.html, board.css, board.js  The pegboard page.
+  theme.css, theme.js  Dark mode and the moon button.
+  timer.html, timer.css, timer.js  The study timer and its widget.
 
 WHERE TO START TINKERING
   - Change the palette: the variables in :root at the top of style.css.
