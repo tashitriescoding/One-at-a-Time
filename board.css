@@ -34,7 +34,14 @@ label:focus-within{outline:2px solid var(--ink);outline-offset:3px}
 .sticky summary{cursor:pointer}
 .opt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .sw{width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid #0004;cursor:pointer}
-.attach,.sticky select{font:inherit;font-size:12px;cursor:pointer;background:#fff9;border:0;border-radius:999px;padding:3px 10px}
+.sticky select,.menu label,.menu button{font:inherit;font-size:12px;cursor:pointer;background:#fff9;border:0;border-radius:999px;padding:3px 10px}
+
+/* plus button and its choices */
+.add{align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.plus{width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#fff9;font:inherit;font-size:18px;line-height:1;cursor:pointer}
+.menu{display:none;flex-wrap:wrap;gap:6px;align-items:center}
+.add:hover .menu,.add:focus-within .menu,.add.open .menu{display:flex}
+.menu input[type=text]{flex:1 1 100%;width:100%;font-size:12px;padding:4px 10px}
 
 /* peel by the corner (top note only) */
 .sticky.top{--p:34px;clip-path:polygon(-50px -50px,calc(100% + 50px) -50px,calc(100% + 50px) calc(100% - var(--p) - 50px),calc(100% - var(--p) - 50px) calc(100% + 50px),-50px calc(100% + 50px))}
