@@ -53,3 +53,29 @@ main.wide .btn2{font-size:12px;padding:4px 12px}
 .sticky{padding:26px 14px 14px}
 .sticky h2{font-size:16px}
 .sticky p{font-size:12px}
+
+
+/* compact desktop */
+@media (min-width:900px){
+  main:not(.wide){max-width:880px;gap:14px;padding-top:20px}
+  .card{padding:18px;border-radius:22px}
+  #focus{padding:24px}
+  #focus .hero{grid-template-columns:1fr 128px;min-height:200px}
+  #focus .blob{width:128px;height:128px}
+  #focus .title{font-size:28px}
+}
+
+
+/* sidebar controls */
+@media (min-width:900px){
+  main.wide{grid-template-columns:180px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start}
+  main.wide .head{grid-column:1/-1}
+  .tools{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:14px;padding:16px;position:sticky;top:12px}
+  .tools .btn2{justify-content:center;text-align:center}
+  .tools label{justify-content:space-between}
+  .tools label.btn2{justify-content:center}
+  .tools label:has(#size){flex-direction:column;align-items:stretch;gap:6px}
+  .tools input[type=range]{width:100%;margin:0}
+  .tools .note{flex-basis:auto;line-height:1.5}
+  #board{min-height:calc(100vh - 110px)}
+}
