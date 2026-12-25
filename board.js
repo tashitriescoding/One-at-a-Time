@@ -168,7 +168,7 @@
       s.tasks=s.tasks.filter(function(t){return t.id!==id;}); s.done=(s.done||0)+1;
       if(!write(KEY,s)) return render();
       delete look.notes[id]; save();
-      Promise.all(files.map(function(f){return drop(f.id);})).then(render);
+      render();
     },600);
   }
   function sticker(f){
@@ -197,8 +197,6 @@
       files.filter(function(f){return !f.task;}).forEach(function(f){board.append(sticker(f));});
       if(!tasks.length) say("No notes yet. Add a task on the Tasks page and it shows up here.");
       save(); fit();
-      // clear files left behind by tasks finished on the main page
-      if(s&&s.tasks) files.forEach(function(f){if(f.task&&!tasks.some(function(t){return String(t.id)===f.task;})) drop(f.id);});
     });
   }
 
