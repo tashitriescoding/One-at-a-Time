@@ -17,7 +17,7 @@
   }
   function put(f){return store("readwrite",function(s){return s.put(f);});}
   function drop(id){return store("readwrite",function(s){return s.delete(id);});}
-    function toPng(file,cut){
+  function toPng(file,cut){
     if(file.type==="image/gif") return Promise.resolve(file);
     return createImageBitmap(file).then(function(img){
       var k=Math.min(1,800/Math.max(img.width,img.height));
@@ -171,6 +171,17 @@
   board.ondrop=function(e){e.preventDefault();if(!e.target.closest(".sticky"))addFiles(e.dataTransfer.files,null);};
   window.addEventListener("storage",function(e){if(e.key===KEY)render();});
   wide.addEventListener("change",render);
+
+  document.addEventListener("paste",function(e){
+    var files=Array.from(e.clipboardData.files);
+    if(!files.length) return;
+    e.preventDefault();
+    var note=board.querySelector(".sticky:hover");
+    if(!note&&!files.some(function(f){return f.type.indexOf("image/")===0;})){
+      return say("To paste a file, hover over a note first.");
+    }
+    addFiles(files,note?note.dataset.id:null);
+  });
 
   var req=indexedDB.open("one-at-a-time",1);
   req.onupgradeneeded=function(){req.result.createObjectStore("files",{keyPath:"id"});};
